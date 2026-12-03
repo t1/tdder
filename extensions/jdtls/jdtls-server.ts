@@ -142,6 +142,14 @@ export class JdtlsServer {
     const stderrChunks: Buffer[] = [];
     proc.stderr?.on("data", (chunk: Buffer) => stderrChunks.push(chunk));
 
+    // A stream 'error' event with no listener is promoted by Node to an
+    // uncaught exception and kills the host process. When jdtls dies (e.g.
+    // JDK 17 instead of 21), the closed stdin pipe surfaces EPIPE on the
+    // next write. The proc 'error'/'exit' handlers below own the status
+    // transition, so these listeners only need to swallow the stream error.
+    proc.stdin?.on("error", () => {});
+    proc.stderr?.on("error", () => {});
+
     proc.on("error", () => {
       this.handleCrash(stderrTail(stderrChunks) || undefined);
     });

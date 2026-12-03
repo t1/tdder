@@ -44,12 +44,16 @@ import { JdtlsServer } from "../jdtls-server.ts";
 
 // --- helpers --------------------------------------------------------------
 
-/** A minimal fake `ChildProcess`: an EventEmitter with stderr/stdout/stdin + kill. */
+/** A minimal fake `ChildProcess`: an EventEmitter with stderr/stdout/stdin + kill.
+ *  stdin is a real EventEmitter (with a write method) so that emitting `'error'`
+ *  on it reproduces Node's real semantics: an unhandled `'error'` event throws. */
 function makeFakeChild(): any {
   const child = new EventEmitter();
   (child as any).stderr = new EventEmitter(); // stderr data feeds `stderrChunks`
   (child as any).stdout = new EventEmitter();
-  (child as any).stdin = { write: vi.fn() };
+  const stdin = new EventEmitter();
+  (stdin as any).write = vi.fn();
+  (child as any).stdin = stdin;
   (child as any).kill = vi.fn();
   return child;
 }
@@ -112,5 +116,59 @@ describe("JdtlsServer.start crash diagnostics", () => {
     // a signal death was previously misreported as "exit code null"
     expect(error.message).toContain("killed by signal SIGKILL");
     expect(error.message).toContain("boom-dead");
+  });
+});
+
+describe("JdtlsServer process-death resilience (host must not crash)", () => {
+  it("does not throw when the dead process's stdin emits EPIPE", async () => {
+    const server = new JdtlsServer(() => {});
+    const child = makeFakeChild();
+    mockSpawn.mockReturnValue(child);
+
+    const startPromise = server.start("/proj");
+    const settled = startPromise.catch((e) => e);
+    await drainMicrotasks();
+
+    // jdtls dying at startup (e.g. JDK 17 instead of 21) closes the pipe;
+    // the next frame written to stdin surfaces as an 'error' event. With no
+    // listener, Node promotes it to an uncaught exception and kills the host.
+    child.emit("exit", 1, null);
+    const epipe = Object.assign(new Error("write EPIPE"), { code: "EPIPE" });
+    expect(() => child.stdin.emit("error", epipe)).not.toThrow();
+
+    await settled;
+  });
+
+  it("does not throw when stderr emits an error after process death", async () => {
+    const server = new JdtlsServer(() => {});
+    const child = makeFakeChild();
+    mockSpawn.mockReturnValue(child);
+
+    const startPromise = server.start("/proj");
+    const settled = startPromise.catch((e) => e);
+    await drainMicrotasks();
+
+    child.emit("exit", 1, null);
+    expect(() => child.stderr.emit("error", new Error("stderr EIO"))).not.toThrow();
+
+    await settled;
+  });
+
+  it("rejects request() with 'jdtls not started' after a crash instead of writing to the dead pipe", async () => {
+    const server = new JdtlsServer(() => {});
+    const child = makeFakeChild();
+    mockSpawn.mockReturnValue(child);
+
+    const startPromise = server.start("/proj");
+    const settled = startPromise.catch((e) => e);
+    await drainMicrotasks();
+
+    child.emit("exit", 1, null);
+    await settled;
+
+    expect(() => server.request("workspace/symbol", { query: "x" })).toThrow(
+      "jdtls not started",
+    );
+    expect(child.stdin.write).not.toHaveBeenCalled();
   });
 });
