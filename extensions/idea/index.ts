@@ -10,7 +10,9 @@ import { parseSafe, prettyPrintContent } from "./render-helpers.ts";
 import { ALL_TOOLS } from "./tool-specs.ts";
 import { callIdeaTool, createIdeaClient, IdeaClient, type ToolCallResult } from "./idea-client.ts";
 
-const IDEA_BASE_URL = "http://127.0.0.1:64342";
+// Overridable for sandboxed environments where the IDE runs on the host
+// (e.g. IDEA_MCP_BASE_URL=http://host.docker.internal:64342).
+const IDEA_BASE_URL = process.env.IDEA_MCP_BASE_URL ?? "http://127.0.0.1:64342";
 const FOOTER_KEY = "idea";
 const POLL_INTERVAL_MS = 2000;
 // Opt-in debug log path. Unset → no file logging (console.error still fires on errors).

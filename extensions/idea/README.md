@@ -11,6 +11,7 @@ See `AGENTS.md` in this directory for design decisions.
 
 - IntelliJ IDEA (or any IDE that ships the JetBrains MCP Server plugin) running locally
 - The MCP Server plugin enabled in the IDE with the streamable-HTTP transport on (endpoint: `http://127.0.0.1:64342/stream`; the project is pinned via the `IJ_MCP_SERVER_PROJECT_PATH` header)
+- The endpoint defaults to `http://127.0.0.1:64342`; override with `IDEA_MCP_BASE_URL` when the IDE runs on another host (e.g. `http://host.docker.internal:64342` inside a sandbox)
 - The project pi is working on must be open in the IDE
 
 ## Development
