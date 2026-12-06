@@ -16,9 +16,10 @@ export function createProxyFetch(proxyUrl: string, onlyHttpHosts?: string[]): ty
   const proxy = new URL(proxyUrl);
   const baseFetch = globalThis.fetch.bind(globalThis);
   return (async (input: unknown, init: RequestInit = {}) => {
-    const url = new URL(typeof input === "string" ? (input as string) : (input as Request).url);
+    const raw = typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url;
+    const url = new URL(raw);
     const hostMatch = !onlyHttpHosts || onlyHttpHosts.includes(url.host);
-    if (url.protocol !== "http:" || !hostMatch) return baseFetch(input as string, init);
+    if (url.protocol !== "http:" || !hostMatch) return baseFetch(input as Parameters<typeof fetch>[0], init);
 
     let body: Buffer | undefined;
     if (init.body != null) {
