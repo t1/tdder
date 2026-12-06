@@ -8,11 +8,17 @@ import { filterDisplayOnlyMessages } from "./vendor/context-filter.ts";
 import { setToolsActive } from "./vendor/tool-activation.ts";
 import { parseSafe, prettyPrintContent } from "./render-helpers.ts";
 import { ALL_TOOLS } from "./tool-specs.ts";
-import { callIdeaTool, createIdeaClient, IdeaClient, type ToolCallResult } from "./idea-client.ts";
+import { callIdeaTool, createIdeaClient, createProxyFetch, IdeaClient, type ToolCallResult } from "./idea-client.ts";
 
 // Overridable for sandboxed environments where the IDE runs on the host
 // (e.g. IDEA_MCP_BASE_URL=http://host.docker.internal:64342).
 const IDEA_BASE_URL = process.env.IDEA_MCP_BASE_URL ?? "http://127.0.0.1:64342";
+// Inside a sandbox, direct egress to host-local services is blocked; route the
+// MCP traffic through the sandbox gateway's HTTP proxy (node fetch ignores
+// HTTP_PROXY, hence the explicit hop in createProxyFetch).
+const IDEA_PROXY = process.env.IDEA_MCP_PROXY
+  ?? (process.env.IS_SANDBOX === "1" ? (process.env.HTTP_PROXY ?? process.env.http_proxy) : undefined);
+const ideaFetch = IDEA_PROXY ? createProxyFetch(IDEA_PROXY, [new URL(IDEA_BASE_URL).host]) : undefined;
 const FOOTER_KEY = "idea";
 const POLL_INTERVAL_MS = 2000;
 // Opt-in debug log path. Unset → no file logging (console.error still fires on errors).
@@ -270,7 +276,7 @@ export default function (pi: ExtensionAPI) {
     const prevLabel = stateLabel(state);
     try {
       if (!client) {
-        client = createIdeaClient(IDEA_BASE_URL, ctxRef.cwd);
+        client = createIdeaClient(IDEA_BASE_URL, ctxRef.cwd, ideaFetch);
         const tConnect = isFirst ? performance.now() : 0;
         try {
           await client.connect();
