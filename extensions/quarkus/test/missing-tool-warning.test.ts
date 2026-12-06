@@ -7,7 +7,7 @@
  *
  * The check is driven by a REQUIRED_TOOLS constant that lists every tool
  * name the extension depends on: those in TOOL_NAME plus any called directly
- * (quarkus_app_log, quarkus_installSkills, etc.).
+ * (quarkus_app_log, quarkus_saveSkill, etc.).
  */
 
 import { describe, it } from "node:test";
@@ -82,11 +82,26 @@ describe("missing-tool warning", () => {
     );
   });
 
-  it("REQUIRED_TOOLS contains quarkus_installSkills (called directly in handleSkills)", () => {
+  it("REQUIRED_TOOLS contains quarkus_saveSkill (called directly in handleSkills)", () => {
     const required = extractArrayLiteral(src, "REQUIRED_TOOLS");
     assert.ok(
-      required.includes("quarkus_installSkills"),
-      'REQUIRED_TOOLS must include "quarkus_installSkills"',
+      required.includes("quarkus_saveSkill"),
+      'REQUIRED_TOOLS must include "quarkus_saveSkill"',
+    );
+  });
+
+  it("REQUIRED_TOOLS covers every tool called directly via callMcpTool", () => {
+    // Guard against drift: any literal tool name passed to callMcpTool must be
+    // in REQUIRED_TOOLS, otherwise the missing-tool warning can never fire for it.
+    const required = extractArrayLiteral(src, "REQUIRED_TOOLS");
+    const called = [...src.matchAll(/callMcpTool\(\s*["'`](quarkus_[a-zA-Z]+)["'`]/g)]
+      .map((m) => m[1]!);
+    assert.ok(called.length > 0, "expected at least one direct callMcpTool call in index.ts");
+    const missing = [...new Set(called)].filter((t) => !required.includes(t));
+    assert.deepEqual(
+      missing,
+      [],
+      `tools called directly but missing from REQUIRED_TOOLS: ${missing.join(", ")}`,
     );
   });
 

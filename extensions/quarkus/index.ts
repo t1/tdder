@@ -12,7 +12,7 @@
  * Placement: extensions/quarkus/index.ts  (part of the t1/tdder pi package)
  */
 
-import {existsSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {existsSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {execSync} from "node:child_process";
 import {homedir} from "node:os";
 import {spawnSafe} from "./vendor/spawn-safe.ts";
@@ -218,7 +218,7 @@ const TOOL_GUIDELINES: Record<string, string[]> = {
     "ALWAYS call quarkus_skills for each extension BEFORE writing code or tests — this is mandatory, not optional.",
     "When fetching skills for multiple extensions in one session, pass them as a single comma-separated query (e.g. query='panache,rest,hibernate-validator') — one call instead of many.",
     "quarkus_skills does not require the app to be running.",
-    "To check if the project is up-to-date, call quarkus_skills with query='quarkus-update'. If the quarkus-update skill is not yet installed, call quarkus_installSkills with skillName='quarkus-update' first.",
+    "To check if the project is up-to-date, call quarkus_skills with query='quarkus-update', or call quarkus_update with dryRun=true to preview the update; apply it only when the user agrees.",
   ],
   quarkus_logs: [
     "For structured exception details (class, message, stack trace, user code location), prefer quarkus_callTool with toolName 'devui-exceptions_getLastException' over quarkus_logs.",
@@ -1738,7 +1738,9 @@ export default async function (pi: ExtensionAPI) {
     "quarkus_saveSkill",
     // called directly (not via TOOL_NAME)
     "quarkus_app_log",
-    "quarkus_installSkills",
+    // quarkus-agent-mcp >= 1.1.3 removed quarkus_installSkills; saving a skill
+    // locally is done via quarkus_saveSkill (project .agent/skills/) instead
+    "quarkus_saveSkill",
   ];
 
   /** Map user-facing subcommand → MCP tool name. */
@@ -1835,23 +1837,23 @@ export default async function (pi: ExtensionAPI) {
   async function handleSkills(cwd: string, ctx: { ui: CommandUi }): Promise<void> {
     ctx.ui.setStatus("quarkus", "[quarkus loading skills…]");
 
-    // Fetch installed and available skills in parallel
-    const [installedResult, availableResult] = await Promise.allSettled([
-      callMcpTool("quarkus_skills", {projectDir: cwd}, cwd),
-      callMcpTool("quarkus_installSkills", {projectDir: cwd, list: "true"}, cwd),
-    ]);
+    // Installed (globally customized) skills live in SKILLS_DIR on disk;
+    // available skills come from quarkus_skills (query omitted lists all)
+    let installedNames: string[] = [];
+    try {
+      installedNames = readdirSync(SKILLS_DIR, {withFileTypes: true})
+        .filter((e) => e.isDirectory())
+        .map((e) => e.name);
+    } catch {
+      // no skills dir yet — nothing installed
+    }
+
+    const availableResult = await callMcpTool("quarkus_skills", {projectDir: cwd}, cwd)
+      .catch(() => "");
     ctx.ui.setStatus("quarkus", undefined);
 
-    // Parse installed skill names from quarkus_skills output
-    const installedRaw = installedResult.status === "fulfilled" ? installedResult.value : "";
-    const installedNames: string[] = installedRaw
-      .split("\n")
-      .map((l) => l.match(/^[-*]\s+\*{0,2}([\w-]+)\*{0,2}/)?.[1] ?? "")
-      .filter((n) => n.length > 0);
-
-    // Parse available skill names from quarkus_installSkills list output
-    const availableRaw = availableResult.status === "fulfilled" ? availableResult.value : "";
-    const availableNames: string[] = availableRaw
+    // Parse available skill names from quarkus_skills list output
+    const availableNames: string[] = availableResult
       .split("\n")
       .map((l) => l.match(/^[-*]\s+\*{0,2}([\w-]+)\*{0,2}/)?.[1] ?? "")
       .filter((n) => n.length > 0 && !installedNames.includes(n));
@@ -1959,11 +1961,11 @@ export default async function (pi: ExtensionAPI) {
 
     ctx.ui.setStatus("quarkus", `[quarkus installing ${chosen}…]`);
     try {
-      await callMcpTool("quarkus_installSkills", {projectDir: cwd, skillName: chosen}, cwd);
+      await callMcpTool("quarkus_saveSkill", {projectDir: cwd, skillName: chosen}, cwd);
       ctx.ui.setStatus("quarkus", undefined);
-      ctx.ui.notify(`Skill "${chosen}" installed.`, "info");
+      ctx.ui.notify(`Skill "${chosen}" saved.`, "info");
       pi.sendUserMessage(
-        `The community skill "${chosen}" has been installed to ${SKILLS_DIR}. It is now available via quarkus_skills.`,
+        `The skill "${chosen}" has been saved to the project's .agent/skills/ directory. It is now available via quarkus_skills.`,
         {deliverAs: "followUp"},
       );
     } catch (err) {

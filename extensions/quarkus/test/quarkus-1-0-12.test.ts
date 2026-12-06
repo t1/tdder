@@ -225,17 +225,17 @@ describe("/quarkus skills subcommand", () => {
     );
   });
 
-  it("handleSkills calls quarkus_installSkills with list='true' to get remote skills", () => {
+  it("handleSkills lists available skills via quarkus_skills and never calls the removed quarkus_installSkills", () => {
     const idx = src.indexOf("async function handleSkills(");
     assert.ok(idx >= 0, "handleSkills function not found");
-    const block = src.slice(idx, idx + 1500);
+    const block = src.slice(idx, idx + 7000);
     assert.ok(
-      block.includes("quarkus_installSkills"),
-      "handleSkills must call quarkus_installSkills",
+      block.includes("quarkus_skills"),
+      "handleSkills must call quarkus_skills to list available skills",
     );
     assert.ok(
-      block.match(/list.*["']true["']/s) || block.match(/["']true["'].*list/s),
-      'handleSkills must pass list: "true" to quarkus_installSkills',
+      !block.includes("quarkus_installSkills"),
+      "handleSkills must not call quarkus_installSkills — removed in quarkus-agent-mcp 1.1.3",
     );
   });
 
@@ -263,13 +263,17 @@ describe("/quarkus skills subcommand", () => {
     );
   });
 
-  it("install path calls quarkus_installSkills with the chosen skillName and notifies the LLM", () => {
+  it("install path calls quarkus_saveSkill with the chosen skillName and notifies the LLM", () => {
     const idx = src.indexOf("async function handleSkills(");
     assert.ok(idx >= 0, "handleSkills function not found");
     const block = src.slice(idx, idx + 7000);
     assert.ok(
+      block.includes("quarkus_saveSkill"),
+      "handleSkills install path must call quarkus_saveSkill (replaces quarkus_installSkills in 1.2.x)",
+    );
+    assert.ok(
       block.includes("skillName"),
-      "handleSkills install path must pass skillName to quarkus_installSkills",
+      "handleSkills install path must pass skillName to quarkus_saveSkill",
     );
     assert.ok(
       block.includes("sendUserMessage"),
