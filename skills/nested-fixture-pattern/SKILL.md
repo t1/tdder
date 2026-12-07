@@ -198,8 +198,12 @@ class TaskFixture implements BeforeAllCallback {
 1. **Keep factories pure**: factory methods must only *store* parameters, never read fixture
    state. Field initializers run at class-load time, before `beforeAll`. Actual work happens
    inside `computeIfAbsent`.
-2. **Declaration order matters**: JUnit processes `@RegisterExtension` fields in source order.
-   A fixture that references another must be declared after it.
+2. **Callback order is NOT declaration order**: JUnit registers `@RegisterExtension` fields in a
+   deterministic but intentionally non-obvious order — superclass fields first, then by `@Order`
+   value, then by field-name `hashCode()` — never source order. Field *initializers* still run in
+   source order at class-load time (plain Java), so `alice = server.createUser("alice")` is safe.
+   But never rely on one fixture's `beforeAll` running before another's: either annotate the fields
+   with `@Order`, or resolve dependencies lazily inside `computeIfAbsent`.
 3. **Always use `GLOBAL` namespace and `this` as the store key**: `this` is identity-based,
    so each fixture instance is independent. Domain values (e.g. a user name) would alias
    independent fixtures with the same value; types (e.g. `UserFixture.class`) would alias
