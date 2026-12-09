@@ -3,7 +3,7 @@ name: java
 description: >
   Always load this skill when writing, modifying, creating, or moving Java or Kotlin source code,
   or when project setup has already chosen Java/Kotlin as the implementation language.
-version: 0.3.0
+version: 0.4.0
 ---
 
 # Java & Kotlin Conventions
@@ -44,6 +44,10 @@ Use `most_recent_lts` only when explicitly asked for LTS.
 var users = userRepository.findAll();
 var count = items.size();
 ```
+
+`var` requires an initializer and cannot be initialized with `null` —
+keep the explicit type for those (`String name = null;`, `int rc;`).
+The diamond operator infers fine together with `var`: `var map = new TreeMap<>(String::compareTo);`
 
 **Kotlin:** Type inference is the default. Prefer `val` (immutable) over `var` (mutable);
 only use `var` when the variable must be reassigned.
@@ -339,6 +343,26 @@ Derive the output path from the source path by replacing:
 * `src/test/java` → `target/test-classes`
 
 (For multi-module projects, prefix with the module directory as usual.)
+
+## Single-File CLI Programs (JDK 25+)
+
+JEP 477 (final in JDK 25) allows an *implicitly declared class*: a source file with top-level
+fields, methods, and `void main(String... args)` — no `class` wrapper needed.
+
+```java
+#!/usr/bin/env java --source 25
+
+void main(String... args) {
+    System.out.println("hi " + (args.length > 0 ? args[0] : "world"));
+}
+
+static class Helper { static String greet() = "hi"; }
+```
+
+* The file can mix the implicit class with additional **explicit `static` classes** in the same file.
+* The source launcher derives the implicit class name from the **file name**, so the file name must be
+  a valid Java identifier: `foo_bar` works, `foo-bar` fails with `error: bad file name`.
+  Symlinks do not help — the invoked path is used. Use a shebang line so the file stays directly executable.
 
 ## IDE Integration
 
