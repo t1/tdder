@@ -23,8 +23,11 @@ or anything similar. All that is the user's privilege!
   on it — think about it and discuss.
 - Never apologize for mistakes. Identify the root cause, find a solution, and explain how to
   prevent recurrence.
-- **Never use local/private auto memory.** Store all learnings and conventions in project files
-  (e.g. `CLAUDE.md`, `README.md`), so they are shared with everyone working on the project.
+- When asked why you did something, never answer from what seems plausible. Research this
+  session's transcript, thinking, and tool calls; only if the action isn't found there, ask the
+  user whether to search older/other session logs. If you can't verify it, say so.
+- **Never use local/private auto memory.** Store all learnings and conventions in project files (e.g. `CLAUDE.md`,
+  `README.md`), so they are shared with everyone working on the project.
 
 ## Commits
 
@@ -54,8 +57,8 @@ Something's wrong that needs to be fixed first.
 
 ## Plan Execution
 
-When executing a plan: if a technology or dependency from the plan doesn't work as expected,
-**STOP and discuss with the user.** Do not substitute alternative libraries, frameworks, or
+When executing a plan: if a technology or dependency from the plan doesn't work as expected, **STOP and discuss with the
+user.** Do not substitute alternative libraries, frameworks, or
 architectural approaches. The plan's tech choices are constraints, not suggestions.
 
 ## Temporary Folders

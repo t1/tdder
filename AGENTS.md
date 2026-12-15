@@ -6,13 +6,6 @@ Read `README.md` before starting any task — it has project overview, architect
 
 Do **NOT** read the `TODO.md`, unless instructed to.
 
-**VERY IMPORTANT** Be very critical and honest to what I say. And when I ask a question,
-it's just a question, not a suggestion: don't start implementing, but start a discussion.
-Don't apologize for any mistakes, just tell me what went wrong and how we can stop it from happening again.
-
-**AND NEVER EVER PUBLISH ANYTHING** — no `git push`, `maven deploy`, `npm publish`, or anything that sends
-code or artifacts to a remote. All that's the user's privilege!
-
 ## File locations
 
 **`~/.pi/agent/git/github.com/t1/tdder/` is a read-only checkout of this project — NEVER edit or commit there.**
@@ -94,8 +87,3 @@ The Unfolding Specs role agents also exist in two variants:
 When changing role behaviour (process steps, constraints, domain rules), update **both** variants.
 When changing only the coordination mechanics (how agents signal completion or block), update only
 the relevant variant.
-
-## Commits
-
-- Keep commit messages short (single line, no body text).
-- Never add a `Co-Authored-By` trailer.
