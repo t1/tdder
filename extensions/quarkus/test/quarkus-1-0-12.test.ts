@@ -153,10 +153,10 @@ describe("quarkus_update remapped to quarkus_skills with query quarkus-update", 
   it("TOOL_GUIDELINES quarkus_skills mentions quarkus-update query", () => {
     const guidelinesIdx = src.indexOf("TOOL_GUIDELINES");
     assert.ok(guidelinesIdx >= 0, "TOOL_GUIDELINES not found");
-    const block = src.slice(guidelinesIdx, guidelinesIdx + 4000);
+    const block = src.slice(guidelinesIdx);
     const skillsIdx = block.indexOf("quarkus_skills:");
     assert.ok(skillsIdx >= 0, 'TOOL_GUIDELINES must have a "quarkus_skills" entry');
-    const skillsBlock = block.slice(skillsIdx, skillsIdx + 600);
+    const skillsBlock = block.slice(skillsIdx, skillsIdx + 1000);
     assert.ok(
       skillsBlock.includes("quarkus-update"),
       `TOOL_GUIDELINES["quarkus_skills"] must mention the quarkus-update query`,

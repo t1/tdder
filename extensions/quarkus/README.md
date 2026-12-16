@@ -14,6 +14,18 @@ On success it does not stop at writing `pom.xml`. Within the same tool call it a
 
 Newly registered tools are callable on the next turn in the same session — there is no need to recreate or reload the session. The `quarkus` extension does not know about `unfolding` or any session-ending tool; it only activates its own tool set.
 
+## Smart `quarkus_start` output interpretation
+
+`start-output.ts` classifies raw `quarkus_start` output instead of naively grepping for "running":
+
+- A stdio MCP server never opens an HTTP port, so `quarkus_start` **always** ends with a 30s
+  `MCP request timed out` trailer — the tool probing the DevUI over HTTP. That trailer is expected
+  and is never treated as a failure: an `isError` result that still classifies as `running` is
+  returned normally, and the outcome classifier ignores it.
+- On failure the harness dumps the raw Maven log. The actionable lines are the `[ERROR]` and
+  `Caused by:` entries, not the warnings — `formatStartFailure` leads the LLM handoff with those
+  extracted lines before the full log.
+
 ## Supported JDK lookup
 
 The extension also registers a native `quarkus_latest_supported_jdk` tool.

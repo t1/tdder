@@ -29,6 +29,7 @@ import {Container, Key, matchesKey, type SelectItem, SelectList, Text, truncateT
 import {Type} from "typebox";
 import {McpClient, McpStartupError, type McpTool} from "./mcp-client.js";
 import {extractText} from "./utils.js";
+import {analyzeStartOutput, formatStartFailure} from "./start-output.js";
 import {filterDisplayOnlyMessages} from "./vendor/context-filter.ts";
 import {buildProjectTree, findProjectRoot, type ProjectNode} from "./vendor/maven-project-tree.ts";
 import {fetchMetadata, selectVersion} from "./vendor/maven-version-lookup.ts";
@@ -185,6 +186,8 @@ const TOOL_GUIDELINES: Record<string, string[]> = {
   ],
   quarkus_start: [
     "NEVER run `mvn quarkus:dev`, `./mvnw quarkus:dev`, or any equivalent shell command — quarkus_start is the only correct way to start dev mode.",
+    "quarkus_start always ends with a 30s 'MCP request timed out' trailer — the stdio MCP server opens no HTTP port, so that is the tool probing, not a failure.",
+    "On failure the output is the raw Maven log; the actionable lines are the [ERROR] and 'Caused by:' entries, not the warnings.",
     "After any structural change (adding extensions, new endpoints), update README.md.",
     "Always write tests for every feature unless the user explicitly says not to.",
   ],
@@ -937,7 +940,13 @@ export default async function (pi: ExtensionAPI) {
           }
 
           if (result.isError) {
-            throw new Error(output || `${tool.name} failed`);
+            // A stdio MCP server opens no HTTP port, so quarkus_start always ends with a
+            // 30s "MCP request timed out" probe trailer. If the output still classifies as
+            // running, that trailer is not a failure — do not throw.
+            const startOk = tool.name === "quarkus_start" && analyzeStartOutput(output).outcome === "running";
+            if (!startOk) {
+              throw new Error(output || `${tool.name} failed`);
+            }
           }
 
           return {
@@ -1458,7 +1467,7 @@ export default async function (pi: ExtensionAPI) {
       rememberAgentLifecycleChange(target.projectDir);
       const output = await callMcpTool("quarkus_start", buildStartArgs(target.projectDir, parsed.profiles), cwd);
       ctx.ui.setStatus("quarkus", undefined);
-      const outcome = output.includes("running") ? "running" : "crashed";
+      const outcome = analyzeStartOutput(output).outcome;
       pi.sendMessage(
         {customType: QUARKUS_STARTUP_LOG_MSG_TYPE, content: "", display: true, details: {log: output, outcome}},
         {triggerTurn: false},
@@ -1666,7 +1675,7 @@ export default async function (pi: ExtensionAPI) {
     const devUiUnreachable = logOutput === "(log unavailable)" && exceptionOutput === "(unavailable)";
     if (startOutput && devUiUnreachable) {
       handOffToLlm(
-        `Quarkus dev mode failed to start.\n\n**Startup output:**\n\`\`\`\n${startOutput.output}\n\`\`\`\n\nWhat went wrong and how should I fix it?`,
+        `Quarkus dev mode failed to start.\n\n**Startup output:**\n\`\`\`\n${formatStartFailure(startOutput.output)}\n\`\`\`\n\nWhat went wrong and how should I fix it?`,
       );
       return;
     }
@@ -2129,7 +2138,7 @@ export default async function (pi: ExtensionAPI) {
       ctx.ui.setStatus("quarkus", undefined);
       if (sub === "start") {
         // quarkus_start blocks until RUNNING or CRASHED — show startup log as a rich message
-        const outcome = output.includes("running") ? "running" : "crashed";
+        const outcome = analyzeStartOutput(output).outcome;
         pi.sendMessage(
           {customType: QUARKUS_STARTUP_LOG_MSG_TYPE, content: "", display: true, details: {log: output, outcome}},
           {triggerTurn: false},
@@ -2265,7 +2274,7 @@ export default async function (pi: ExtensionAPI) {
     if (!output) return;
     state.lastStartOutput.set(project, {
       output,
-      outcome: output.includes("running") ? "running" : "crashed",
+      outcome: analyzeStartOutput(output).outcome,
       timestamp: Date.now(),
     });
   });
