@@ -66,4 +66,36 @@ describe("startup-failure output capture", () => {
       `runtime-crash message must still say "has crashed", got:\n${block}`,
     );
   });
+
+  it("dev-mode failure messages are handed to the LLM as extension custom messages, not user messages", () => {
+    const idx = src.indexOf("async function onCrashed");
+    assert.ok(idx >= 0, "onCrashed not found");
+    const block = src.slice(idx, idx + 2500);
+    assert.ok(
+      !block.includes("sendUserMessage"),
+      `onCrashed must not inject user messages — the LLM would read them as user-pasted logs, got:\n${block}`,
+    );
+    assert.ok(
+      block.includes("handOffToLlm"),
+      `onCrashed must hand off via handOffToLlm, got:\n${block}`,
+    );
+  });
+
+  it("handOffToLlm sends a typed custom message via pi.sendMessage, not a user message", () => {
+    const idx = src.indexOf("function handOffToLlm");
+    assert.ok(idx >= 0, "handOffToLlm helper not found");
+    const block = src.slice(idx, idx + 500);
+    assert.ok(
+      block.includes("pi.sendMessage"),
+      `handOffToLlm must use pi.sendMessage, got:\n${block}`,
+    );
+    assert.ok(
+      block.includes("customType: QUARKUS_HANDOFF_MSG_TYPE"),
+      `handOffToLlm must tag the message with QUARKUS_HANDOFF_MSG_TYPE, got:\n${block}`,
+    );
+    assert.ok(
+      block.includes("triggerTurn: true"),
+      `handOffToLlm must trigger a turn when the agent is idle, got:\n${block}`,
+    );
+  });
 });

@@ -415,6 +415,7 @@ function parseInfoDetails(statusRaw: string, endpointsRaw: string, devServicesRa
 const QUARKUS_STARTUP_LOG_MSG_TYPE = "quarkus-startup-log";
 const QUARKUS_TEST_MSG_TYPE = "quarkus-test";
 const QUARKUS_MCP_ERROR_MSG_TYPE = "quarkus-mcp-error";
+const QUARKUS_HANDOFF_MSG_TYPE = "quarkus-handoff";
 
 function parseTestSummary(text: string): { passed: number; failed: number; total: number } | null {
   const jsonMatch = text.match(/{[\s\S]*}/m);
@@ -632,6 +633,10 @@ export default async function (pi: ExtensionAPI) {
 
   pi.registerMessageRenderer(QUARKUS_MCP_ERROR_MSG_TYPE, (message, options, theme) =>
     renderMcpError(message.details as Record<string, unknown>, theme, options.expanded),
+  );
+
+  pi.registerMessageRenderer(QUARKUS_HANDOFF_MSG_TYPE, (message, _options, theme) =>
+    new Text(theme.fg("accent", `[quarkus] ${message.content}`), 1, 0),
   );
 
 
@@ -972,17 +977,26 @@ export default async function (pi: ExtensionAPI) {
   // LLM hand-off helpers
   // -------------------------------------------------------------------------
 
+  /**
+   * Hand output to the LLM as a typed custom message (not a user message) so the
+   * model can tell extension-generated diagnostics apart from user-pasted logs.
+   */
+  function handOffToLlm(content: string): void {
+    pi.sendMessage(
+      {customType: QUARKUS_HANDOFF_MSG_TYPE, content, display: true},
+      {triggerTurn: true, deliverAs: "followUp"},
+    );
+  }
+
   function handOffSuccess(sub: string, output: string): void {
-    pi.sendUserMessage(
+    handOffToLlm(
       `\`/quarkus ${sub}\` completed. Here is the output:\n\n\`\`\`\n${output}\n\`\`\`\n\nPlease summarise the key findings and suggest any recommended next steps.`,
-      {deliverAs: "followUp"},
     );
   }
 
   function handOffFailure(sub: string, error: string): void {
-    pi.sendUserMessage(
+    handOffToLlm(
       `\`/quarkus ${sub}\` failed. Here is the output:\n\n\`\`\`\n${error}\n\`\`\`\n\nWhat went wrong and how should I fix it?`,
-      {deliverAs: "followUp"},
     );
   }
 
@@ -1651,15 +1665,13 @@ export default async function (pi: ExtensionAPI) {
     const startOutput = state.lastStartOutput.get(cwd);
     const devUiUnreachable = logOutput === "(log unavailable)" && exceptionOutput === "(unavailable)";
     if (startOutput && devUiUnreachable) {
-      pi.sendUserMessage(
+      handOffToLlm(
         `Quarkus dev mode failed to start.\n\n**Startup output:**\n\`\`\`\n${startOutput.output}\n\`\`\`\n\nWhat went wrong and how should I fix it?`,
-        {deliverAs: "followUp"},
       );
       return;
     }
-    pi.sendUserMessage(
+    handOffToLlm(
       `Quarkus dev mode has crashed.\n\n**Last exception:**\n\`\`\`\n${exceptionOutput}\n\`\`\`\n\n**Recent logs:**\n\`\`\`\n${logOutput}\n\`\`\`\n\nWhat went wrong and how should I fix it?`,
-      {deliverAs: "followUp"},
     );
   }
 
@@ -1910,9 +1922,8 @@ export default async function (pi: ExtensionAPI) {
           return;
         }
         ctx.ui.notify(`Skill "${chosen}" deleted.`, "info");
-        pi.sendUserMessage(
+        handOffToLlm(
           `The community skill "${chosen}" has been deleted from ${skillPath}. It is no longer available via quarkus_skills.`,
-          {deliverAs: "followUp"},
         );
         return;
       }
@@ -1964,9 +1975,8 @@ export default async function (pi: ExtensionAPI) {
       await callMcpTool("quarkus_saveSkill", {projectDir: cwd, skillName: chosen}, cwd);
       ctx.ui.setStatus("quarkus", undefined);
       ctx.ui.notify(`Skill "${chosen}" saved.`, "info");
-      pi.sendUserMessage(
+      handOffToLlm(
         `The skill "${chosen}" has been saved to the project's .agent/skills/ directory. It is now available via quarkus_skills.`,
-        {deliverAs: "followUp"},
       );
     } catch (err) {
       ctx.ui.setStatus("quarkus", undefined);
@@ -2352,7 +2362,8 @@ export default async function (pi: ExtensionAPI) {
   });
 
   // Keep display-only custom messages out of the LLM context.
-  // QUARKUS_TEST_MSG_TYPE is intentionally excluded: its content IS the LLM prompt.
+  // QUARKUS_TEST_MSG_TYPE and QUARKUS_HANDOFF_MSG_TYPE are intentionally excluded:
+  // their content IS the LLM prompt.
   pi.on("context", async (event) =>
     filterDisplayOnlyMessages(event, QUARKUS_INFO_MSG_TYPE, QUARKUS_STARTUP_LOG_MSG_TYPE),
   );

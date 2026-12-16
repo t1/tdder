@@ -258,8 +258,8 @@ describe("/quarkus skills subcommand", () => {
       "handleSkills delete path must remove a file/directory",
     );
     assert.ok(
-      block.includes("sendUserMessage"),
-      "handleSkills must call sendUserMessage after deleting a skill",
+      block.includes("handOffToLlm"),
+      "handleSkills must hand off to the LLM via handOffToLlm after deleting a skill",
     );
   });
 
@@ -276,8 +276,8 @@ describe("/quarkus skills subcommand", () => {
       "handleSkills install path must pass skillName to quarkus_saveSkill",
     );
     assert.ok(
-      block.includes("sendUserMessage"),
-      "handleSkills must call sendUserMessage after installing a skill",
+      block.includes("handOffToLlm"),
+      "handleSkills must hand off to the LLM via handOffToLlm after installing a skill",
     );
   });
 });
