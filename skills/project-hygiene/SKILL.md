@@ -70,6 +70,8 @@ If there is already a natural temporary folder, e.g. `target/` for a maven proje
 
 **A test is a caller — it gets exactly what a real caller gets, no more.**
 
+- **Tests never constrain a behavior change.** Design the intended behavior first, then update the tests to match. A test asserting old wording is a reason to update the test, not to keep the old behavior.
+
 **If any of these rules feel hard to follow, that is a design signal — not a reason to look for workarounds.** Ask
 whether the module can be deepened, the API extended, or the data model rethought. A well-designed unit is easy to test
 through its public interface.

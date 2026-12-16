@@ -163,12 +163,19 @@ between sessions. Design accordingly; do not assume a fresh slate on each `sessi
 Three tiers, validated by the quarkus `/quarkus` command:
 
 1. **Direct human actions** (non-analytical slash subcommands): call the tool, show the
-   result as `ctx.ui.notify`. On failure, forward the error to the LLM via
-   `pi.sendUserMessage(…, { deliverAs: "followUp" })` with a structured prompt
-   (*"what went wrong and how should I fix it?"*).
+   result as `ctx.ui.notify`. On failure, forward the error to the LLM via a typed custom
+   message — `pi.sendMessage({ customType: "<ext>-handoff", content, display: true },
+   { triggerTurn: true, deliverAs: "followUp" })` — with a structured prompt
+   (*"what went wrong and how should I fix it?"*). **Never `pi.sendUserMessage` for
+   extension-generated output**: it is delivered as a genuine `user` message, so the model
+   cannot distinguish it from the user pasting a log (observed: an LLM read a dev-mode
+   crash dump as "user pasted an old startup failure log"). Validated by `quarkus`
+   (`quarkus-handoff`); `maven` still uses `sendUserMessage` and should migrate. Do not add
+   the handoff `customType` to the display-only `context` filter — its content IS the LLM
+   prompt (same exception as `quarkus-test`).
 2. **Always-analytical subcommands** (test runs, update checks, search): always forward
    output to the LLM regardless of success or failure — the human is not the primary
-   consumer of the raw output.
+   consumer of the raw output. Use the same typed custom message as tier 1.
 3. **LLM-initiated tool calls**: throw from `execute()`. pi surfaces the error as a tool
    error result; the LLM handles recovery itself.
 
