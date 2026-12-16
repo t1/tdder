@@ -31,3 +31,4 @@ Load the referenced file when the situation matches.
 | Situation                                                                                               | File                     |
 |---------------------------------------------------------------------------------------------------------|--------------------------|
 | Adding dev-only code (seeders, fake services, dev helpers): `src/dev/java` pattern or `@IfBuildProfile` | `dev-mode.md` |
+| Project exposes an MCP server over stdio (`quarkus-mcp-server-stdio`): startup probing, smoke tests, live scenario testing | `mcp-stdio.md` |
