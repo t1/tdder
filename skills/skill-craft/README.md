@@ -2,6 +2,8 @@
 
 This skill helps developers design, write, and evaluate skills and subagent prompts. It includes automated testing infrastructure for verifying skill effectiveness.
 
+> **🎯 Core Principle:** Skills should have *quoted trigger phrases* and *negative scope* in their descriptions. This makes them deterministic and testable.
+
 ## Quick Start
 
 ### For Skill Developers
@@ -24,6 +26,11 @@ When working on a new skill:
      Not applicable for unrelated tasks.
    ---
    ```
+   
+   **Why quoted phrases?** Pi matches skills based on description text. Quoted phrases ensure:
+   - Exact matching (not partial/keyword matching)
+   - Testability (we can verify the skill triggers on these exact phrases)
+   - Clarity (users and maintainers understand the contract)
 
 3. **Test your skill:**
    ```bash
@@ -121,16 +128,76 @@ for (const u of shouldTrigger) {
 
 ## Best Practices
 
+### Writing Good Descriptions
+
+**✅ Good Example (from `tdd` skill):**
+```markdown
+description: >
+  This skill should be used when the user asks to "add a feature using TDD", "fix a bug with TDD",
+  "do TDD", "red-green-refactor", "write a failing test first", "use test-driven development",
+  "start TDD", "test first approach", "TDD loop", "TDD cycle",
+  or mentions TDD workflow, baby steps, guessing game, or red-green-refactor cycles.
+  Not applicable for pure refactoring without new tests.
+```
+
+**❌ Bad Example:**
+```markdown
+description: Use this skill for TDD and testing
+```
+*Why bad?* No quoted phrases, no negative scope, too vague.
+
+**✅ Good Example (from `clean-code` skill):**
+```markdown
+description: >
+  This skill should be used when the user asks to "refactor code", "review code quality",
+  "apply clean code principles", "check for code smells", "improve code design",
+  "do a clean code review", "apply SOLID principles", "fix naming", "reduce complexity",
+  or when performing the refactor phase of a TDD cycle.
+  Not applicable for writing new features from scratch or non-refactoring tasks.
+```
+
 ### Trigger Phrases
 - Use quoted phrases in the description: `"do X"`, `"perform Y"`
 - Make phrases specific and unique to avoid false positives
-- Include negative scope: "Not applicable for Z"
+- Include negative scope: "Not applicable for..."
+- Cover all the ways users might ask for this skill
+- Avoid generic words that appear in many contexts (e.g., "write", "test", "code")
+
+### Negative Scope
+- Always include a "Not applicable for..." clause
+- This prevents false positives on near-miss prompts
+- Example: `Not applicable for pure refactoring without new tests` (from tdd)
+- Example: `Not applicable for non-Java/Kotlin languages` (from java)
 
 ### Testing
 - Start with structural tests (fast, deterministic)
-- Add trigger tests for key phrases
-- Consider value tests for important skills
+- Add trigger tests for key phrases (5-10 positive, 5-7 negative)
+- Consider value tests for important skills (costs 2 LLM calls per test)
 - Document known limitations (e.g., pi caching issues)
+
+### Rubric Design (for Value Tests)
+
+A good rubric has:
+- **5-7 observable criteria** that indicate the skill was applied
+- **Specific patterns** (regex or string matches) for each criterion
+- **Clear scoring** (typically 1 point per criterion)
+
+**✅ Good Rubric Example (from skill-craft value-test.mjs):**
+```javascript
+const skillCraftRubric = [
+  { name: "mentions frontmatter contract", pattern: /frontmatter.*name.*description/i, points: 1 },
+  { name: "mentions quoted trigger phrases", pattern: /quoted.*trigger.*phrase/i, points: 1 },
+  { name: "mentions negative scope clause", pattern: /negative.*scope|not applicable/i, points: 1 },
+  { name: "mentions structural tests", pattern: /structural.*test|deterministic/i, points: 1 },
+  { name: "mentions trigger evals", pattern: /trigger.*eval|recall.*false positive/i, points: 1 },
+  { name: "mentions value evals or fluff test", pattern: /value.*eval|fluff.*test|A\/B/i, points: 1 },
+];
+```
+
+**Tips for rubric criteria:**
+- Focus on **unique, observable** elements from the skill
+- Avoid generic terms that might appear by chance
+- Test your rubric manually before automating
 
 ## Integration with CI
 
@@ -142,6 +209,53 @@ Add to your `package.json`:
   }
 }
 ```
+
+## Troubleshooting
+
+### Trigger Tests Fail Intermittently
+
+**Symptom:** Same prompt sometimes triggers the skill, sometimes doesn't.
+
+**Causes:**
+1. **Output format variation:** Pi's natural language output varies (backticks, bold, lists)
+2. **Rate limiting:** Pi or LLM provider may throttle rapid requests
+
+**Solutions:**
+- Use `cwd: "/tmp"` to avoid cwd-based skill discovery
+- Load ALL skills with `--skill skills/` to create realistic competition
+- Filter parsed skills against valid skill names from the directory
+- Add delays (2s) between pi calls
+
+### Skill Not Triggering When It Should
+
+**Checklist:**
+1. Does the description have **quoted trigger phrases**?
+2. Does the description have a **negative scope** clause?
+3. Is the skill in the `skills/` directory with a `SKILL.md` file?
+4. Run manually: `pi --no-skills --skill skills/ -ne "Which skills for: YOUR_PROMPT"`
+
+### False Positives in Trigger Tests
+
+**Symptom:** Skill triggers on negative test phrases.
+
+**Causes:**
+- Trigger phrases are too generic (e.g., "write", "test", "code")
+- Description lacks negative scope
+- Pi's matching is too broad
+
+**Solutions:**
+- Make trigger phrases more specific (e.g., "write a skill definition" vs "write")
+- Add explicit negative scope
+- Test with all skills loaded to create competition
+
+### Value Tests Are Slow
+
+**Expected:** Value tests cost 2 LLM calls per test (with/without skill).
+
+**Mitigations:**
+- Only add value tests for widely-used, high-impact skills
+- Run value tests separately from CI (e.g., nightly, or on demand)
+- Use organization-specific prompts to avoid LLM pre-training contamination
 
 ## See Also
 
