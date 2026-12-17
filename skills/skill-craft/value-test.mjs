@@ -76,17 +76,19 @@ function scoreOutput(output, rubric) {
 }
 
 // Rubric for skill-craft value evals
-// These are observable criteria that should be present in a good skill-craft response
+// These are observable criteria from skill-craft's SKILL.md that should appear in the response
 const skillCraftRubric = [
-  { name: "mentions frontmatter", pattern: /frontmatter|name.*description/i, points: 1 },
-  { name: "mentions trigger phrases", pattern: /trigger|quoted phrases/i, points: 1 },
-  { name: "mentions negative scope", pattern: /not applicable|negative scope/i, points: 1 },
-  { name: "mentions eval methodology", pattern: /eval|structural|trigger|value/i, points: 1 },
-  { name: "mentions dual formats", pattern: /dual.*format|Claude Code.*OpenCode/i, points: 1 },
+  { name: "mentions frontmatter contract", pattern: /frontmatter.*name.*description/i, points: 1 },
+  { name: "mentions quoted trigger phrases", pattern: /quoted.*trigger.*phrase|trigger.*phrase.*quoted/i, points: 1 },
+  { name: "mentions negative scope clause", pattern: /negative.*scope|not applicable/i, points: 1 },
+  { name: "mentions structural tests", pattern: /structural.*test|deterministic/i, points: 1 },
+  { name: "mentions trigger evals", pattern: /trigger.*eval|recall.*false positive/i, points: 1 },
+  { name: "mentions value evals or fluff test", pattern: /value.*eval|fluff.*test|A\/B/i, points: 1 },
 ];
 
-// Representative task: Create a new skill for testing Java code
-const task = `Create a new skill for testing Java code. The skill should help developers write effective unit tests for Java classes.`;
+// Representative task: Use an organization-specific prompt to avoid LLM pre-training contamination
+// "AcmeCorp789" is a fictional org name unlikely to appear in training data
+const task = `I need to create a skill for AcmeCorp789's internal code review process. What are the best practices for designing this skill?`;
 
 (async function main() {
   console.log("Running value eval for skill-craft...\n");

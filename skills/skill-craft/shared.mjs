@@ -75,13 +75,17 @@ export function assertDualFormats(baseName) {
 /**
  * Run a trigger test by invoking pi with a prompt and checking which skills it would load.
  * Returns the list of skill names that pi would load for the utterance, or null if pi is not available.
+ * 
+ * Note: To get realistic results, we load ALL skills from the skills/ directory so pi
+ * can select the best match from the full set. This avoids false matches that occur
+ * when only one skill is loaded.
  */
-export function runTriggerTest(utterance, skillPath = null) {
+export function runTriggerTest(utterance, skillsDir = null) {
   const piBin = "pi";
   try {
     const args = ["-ne", "--no-skills"];
-    if (skillPath) {
-      args.push("--skill", skillPath);
+    if (skillsDir) {
+      args.push("--skill", skillsDir);
     }
     args.push(`Which skills would you load for the prompt: ${utterance}`);
 
@@ -90,6 +94,15 @@ export function runTriggerTest(utterance, skillPath = null) {
       encoding: "utf8",
       timeout: 30000,
     });
+
+    // Get list of valid skill names from the skills directory
+    let validSkills = new Set();
+    if (skillsDir && fs.existsSync(skillsDir)) {
+      validSkills = new Set(fs.readdirSync(skillsDir).filter(d => {
+        const p = path.join(skillsDir, d);
+        return fs.statSync(p).isDirectory();
+      }));
+    }
 
     if (result.error) {
       console.warn(`pi not available: ${result.error.message}`);
@@ -101,11 +114,47 @@ export function runTriggerTest(utterance, skillPath = null) {
       return null;
     }
 
-    // Parse the output to extract skill names
-    // Format varies: "1. **`skill-craft`**", "**`skill-craft`**", "`skill-craft`", etc.
-    // Match any backtick-quoted word that looks like a skill name (kebab-case)
-    const skillMatches = (result.stdout || "").matchAll(/`(\S+)`/g);
-    const skills = Array.from(skillMatches, m => m[1]).filter(s => /^[a-z0-9-]+$/.test(s));
+    // Parse the output to extract skill names.
+    // Pi's output format varies significantly. We try multiple patterns:
+    // 1. Backtick-quoted: `skill-craft`
+    // 2. Bold: **skill-craft**
+    // 3. Bold+backtick: **`skill-craft`**
+    // 4. List items: 1. **`skill-craft`** or 1. skill-craft
+    
+    // Collect all potential skill name matches
+    const allMatches = [];
+    
+    // Pattern 1: Backtick-quoted kebab-case (possibly inside bold)
+    const backtickPattern = /`([a-z0-9-]+)`/g;
+    for (const m of (result.stdout || "").matchAll(backtickPattern)) {
+      allMatches.push(m[1]);
+    }
+    
+    // Pattern 2: Bold kebab-case (not inside backticks)
+    // Match **word** but not **`word`**
+    const boldPattern = /\*\*([a-z0-9-]+)\*\*(?![`])/g;
+    for (const m of (result.stdout || "").matchAll(boldPattern)) {
+      allMatches.push(m[1]);
+    }
+    
+    // Pattern 3: Plain kebab-case words at start of list items
+    const listPattern = /^\s*\d+\.\s+([a-z0-9-]+)/gm;
+    for (const m of (result.stdout || "").matchAll(listPattern)) {
+      allMatches.push(m[1]);
+    }
+    
+    // Filter to only valid skill names (from the skills directory)
+    // This removes false positives like "description", "tools", "model", etc.
+    let skills = allMatches;
+    if (validSkills.size > 0) {
+      skills = skills.filter(s => validSkills.has(s));
+    } else {
+      // Fallback: filter out common non-skill words
+      const nonSkillWords = new Set(["description", "location", "path", "why", "name", "skill", "tools", "model", "example", "agent", "subagent"]);
+      skills = skills.filter(s => !nonSkillWords.has(s));
+    }
+    
+    return skills;
     return skills;
   } catch {
     return null;

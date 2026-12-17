@@ -47,21 +47,20 @@ const shouldNotTrigger = [
 ];
 
 // Run trigger tests via pi subprocess
-// Note: These tests use pi subprocess calls which may have flakiness due to
-// pi's internal caching. For most reliable results, run tests manually or
-// with longer delays between calls.
+// Note: We load ALL skills from the skills/ directory to create realistic
+// competition. This prevents false matches that occur when only one skill is loaded.
 console.log("\nRunning trigger evals via pi...");
-const skillPath = path.join(root, "skills", "skill-craft");
+const skillsDir = path.join(root, "skills");
 
 // Check pi availability with a simple call
-const piAvailable = runTriggerTest("test", skillPath) !== null;
+const piAvailable = runTriggerTest("test", skillsDir) !== null;
 
 if (piAvailable) {
   let positivePass = 0;
   let negativePass = 0;
 
   for (const utterance of shouldTrigger) {
-    const skills = runTriggerTest(utterance, skillPath);
+    const skills = runTriggerTest(utterance, skillsDir);
     await setTimeout(2000); // rate limit pi calls
     if (skills && skills.includes("skill-craft")) {
       positivePass++;
@@ -72,7 +71,7 @@ if (piAvailable) {
   }
 
   for (const utterance of shouldNotTrigger) {
-    const skills = runTriggerTest(utterance, skillPath);
+    const skills = runTriggerTest(utterance, skillsDir);
     await setTimeout(2000); // rate limit pi calls
     if (!skills || !skills.includes("skill-craft")) {
       negativePass++;
