@@ -1,8 +1,10 @@
 ---
 name: java
 description: >
-  Always load this skill when writing, modifying, creating, or moving Java or Kotlin source code,
-  or when project setup has already chosen Java/Kotlin as the implementation language.
+  This skill should be used when the user asks to "write Java code", "modify Java code",
+  "create Java code", "move Java code", "write Kotlin code", or when "project setup has already
+  chosen Java/Kotlin as the implementation language".
+  Not applicable for non-Java/Kotlin languages.
 version: 0.4.0
 ---
 

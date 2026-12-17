@@ -1,6 +1,11 @@
 ---
 name: learn
-description: Reflect on the current session to extract reusable patterns, pitfalls, and user corrections, then create or update skills and instruction files. Trigger at the end of a session or when the user says "learn", "remember this", or "update skills".
+description: >
+  This skill should be used when the user says "learn", "remember this", or "update skills",
+  or when the user asks to "reflect on the session" or "extract patterns from this work".
+  Reflect on the current session to extract reusable patterns, pitfalls, and user corrections,
+  then create or update skills and instruction files.
+  Not applicable for active coding tasks or mid-session work.
 ---
 
 # Session Learn

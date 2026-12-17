@@ -1,11 +1,11 @@
 ---
 name: nested-fixture-pattern
 description: >
-  This skill should be used when working on Java projects with JUnit tests that have layered
-  preconditions, expensive shared setup (servers, databases, provisioned users), or complex
-  scenario trees. Trigger phrases include "nested fixture", "fixture pattern", "scenario tree",
-  "layered test setup", or when the user is writing integration tests with multiple levels of
-  dependent setup/teardown. Complements the Java and TDD skills.
+  This skill should be used when the user asks about "nested fixture", "fixture pattern",
+  "scenario tree", "layered test setup", or when working on "Java projects with JUnit tests that
+  have layered preconditions, expensive shared setup, or complex scenario trees".
+  Complements the Java and TDD skills.
+  Not applicable for simple unit tests or non-Java testing.
 version: 0.1.0
 ---
 

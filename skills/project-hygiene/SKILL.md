@@ -1,9 +1,11 @@
 ---
 name: project-hygiene
 description: >
-  This skill should be used when starting work on any project that uses tdder.
+  This skill should be used when the user "starts work on any project that uses tdder",
+  "loads tdder", or when working on "a project that uses tdder".
   It establishes interaction style, commit conventions, documentation discipline,
   and skill-trust principles. Invoke automatically alongside other tdder skills.
+  Not applicable for projects that don't use tdder.
 version: 0.1.0
 ---
 

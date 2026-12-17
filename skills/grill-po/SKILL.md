@@ -1,10 +1,13 @@
 ---
 name: grill-po
 description: >
+  This skill should be used when the user asks to "grill requirements with PO",
+  "discuss requirements", "capture requirements", "stress-test a plan",
+  "refine feature scope", or "update domain model documentation".
   Requirements grilling session with a Product Owner (or anyone in that role). Challenges plans against
   the existing domain model, sharpens terminology, and updates documentation (bounded-context files,
-  Gherkin features, DMDs (Domain Model Decisions)) inline as decisions crystallise. Use when the user wants to discuss and
-  capture requirements, stress-test a plan against the project's language, or refine feature scope.
+  Gherkin features, DMDs (Domain Model Decisions)) inline as decisions crystallise.
+  Not applicable for implementation tasks or non-requirements discussions.
 version: 0.1.0
 ---
 

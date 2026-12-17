@@ -5,6 +5,7 @@ description: >
   "apply clean code principles", "check for code smells", "improve code design",
   "do a clean code review", "apply SOLID principles", "fix naming", "reduce complexity",
   or when performing the refactor phase of a TDD cycle.
+  Not applicable for writing new features from scratch or non-refactoring tasks.
 ---
 
 # Clean Code Principles

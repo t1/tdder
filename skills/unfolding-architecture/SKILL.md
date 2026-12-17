@@ -8,6 +8,7 @@ description: >
   "apply a design pattern", "which design pattern fits", "introduce a factory/strategy/builder",
   or when considering architectural changes during a TDD refactor phase.
   It also contains guides when starting a new project.
+  Not applicable for implementation details or non-architectural coding tasks.
 version: 0.1.0
 ---
 

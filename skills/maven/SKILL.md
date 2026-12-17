@@ -1,9 +1,12 @@
 ---
 name: maven
 description: >
+  This skill should be used when the user asks to "work with pom.xml", "create a pom.xml",
+  "edit a pom.xml", "set up Maven project structure", or "run Maven tests".
   Always load this skill when a pom.xml file exists in the project, when creating or editing a
   pom.xml, or when setting up Maven project structure in a new project. It provides Maven-specific
   conventions for running tests, building, managing dependencies, and project structure.
+  Not applicable for non-Maven build systems like Gradle or npm.
 version: 0.1.0
 ---
 

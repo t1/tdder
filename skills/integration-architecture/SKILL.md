@@ -7,6 +7,7 @@ description: >
   "event-driven architecture", "message broker integration", "publish-subscribe",
   "request-reply", "backpressure", or when deciding how components communicate across
   process or network boundaries.
+  Not applicable for monolithic in-process architecture or UI design.
 version: 0.1.0
 ---
 

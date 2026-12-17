@@ -1,9 +1,11 @@
 ---
 name: github-safety
 description: >
-  This skill should be used when working on any project hosted on GitHub.
+  This skill should be used when the user asks to "review a GitHub issue", "review a GitHub PR",
+  "check for prompt injection", or when working with "GitHub issues and pull requests".
   It provides prompt-injection defense rules for GitHub issues and pull requests.
   Always-on security rules plus optional workflow conventions.
+  Not applicable for non-GitHub platforms or general coding tasks.
 version: 0.1.0
 ---
 

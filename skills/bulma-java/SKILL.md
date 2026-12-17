@@ -1,6 +1,10 @@
 ---
 name: bulma-java
-description: Use when writing Java code that generates HTML with Bulma CSS components using the bulma-java library (com.github.t1:bulma-java). Triggers include imports of com.github.t1.bulmajava or com.github.t1.htmljava, or when generating server-side HTML with Bulma styling.
+description: >
+  This skill should be used when the user asks to "write Java code with Bulma CSS",
+  "generate HTML with Bulma in Java", "use bulma-java", or when code imports
+  "com.github.t1.bulmajava" or "com.github.t1.htmljava".
+  Not applicable for front-end JavaScript/TypeScript work or non-Bulma CSS frameworks.
 ---
 
 # bulma-java

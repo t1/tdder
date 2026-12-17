@@ -5,6 +5,7 @@ description: >
   with APP", "compare implementations using APP", "apply Absolute Priority Premise",
   "use mass calculations", or during TDD refactor phases when comparing alternative implementations.
   Based on Micah Martin's work.
+  Not applicable for general coding tasks or non-APP complexity measures.
 version: 0.1.0
 ---
 

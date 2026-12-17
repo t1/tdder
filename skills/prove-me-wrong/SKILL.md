@@ -5,6 +5,7 @@ description: >
   starting with the strongest objection. Use when the user asks to "prove me wrong",
   "challenge my thinking", "what am I missing", "play devil's advocate",
   "poke holes in this", "what's wrong with my reasoning", or uses the /pmw command.
+  Not applicable for straightforward implementation tasks or when the user wants confirmation.
 version: 0.1.0
 ---
 

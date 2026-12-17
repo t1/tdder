@@ -1,9 +1,12 @@
 ---
 name: unfolding-orchestrator
 description: >
+  This skill should be used when the user asks about "Unfolding Specs orchestrator",
+  "launch the PO", "forward Sensei guidance", or "handle commissioner issues".
   Orchestrator role in the Unfolding Specs process. Launches the PO,
   forwards unsolicited Sensei guidance, handles genuine commissioner issues,
   and resumes the workflow through the platform-specific live task mechanism.
+  Not applicable for non-Unfolding Specs workflows.
 ---
 
 # Unfolding Specs — Orchestrator Role

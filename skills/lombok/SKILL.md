@@ -1,6 +1,10 @@
 ---
 name: lombok
 description: >
+  This skill should be used when you encounter "cannot find symbol for Lombok-generated members",
+  "Lombok annotation not working", or when source files use "@Data", "@Getter", "@Setter",
+  "@Slf4j", "@Builder", "@Value", "@With", "@NoArgsConstructor", "@AllArgsConstructor",
+  "@RequiredArgsConstructor".
   Always load this skill when you encounter any of these signals:
   • A build failure with "cannot find symbol" for Lombok-generated members (getX, setX, builder,
     toString, equals, hashCode, withX)
@@ -8,6 +12,7 @@ description: >
     @NoArgsConstructor, @AllArgsConstructor, @RequiredArgsConstructor
   • A Maven or Gradle project that declares lombok as a dependency but fails to compile
     Lombok-produced symbols
+  Not applicable for non-Lombok Java code or build issues unrelated to Lombok.
   Covers the JDK 21+ annotation-processor gotcha that silently disables Lombok.
 version: 0.1.0
 ---

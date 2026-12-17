@@ -1,9 +1,12 @@
 ---
 name: quarkus
 description: >
+  This skill should be used when the user asks to "work on a Quarkus project",
+  "use quarkus-maven-plugin", or when "project setup has already chosen Quarkus".
   Always load this skill when working on a Quarkus project, when the quarkus-maven-plugin is
   present in pom.xml, or when project setup has already chosen Quarkus before the pom.xml exists
   yet. It provides Quarkus-specific patterns and gotchas that complement the java and maven skills.
+  Not applicable for non-Quarkus Java projects.
 version: 0.1.0
 ---
 
