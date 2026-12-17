@@ -316,3 +316,72 @@ tdder updates automatically when you restart OpenCode.
 To add a new language or build system, create `skills/<name>/SKILL.md` with the relevant conventions
 (testing framework, naming, commands, etc.).
 The skill triggers automatically when working in projects with matching files.
+
+### Writing Skills with skill-craft
+
+The `skill-craft` skill provides infrastructure for designing, writing, and evaluating skills. It includes:
+
+- **Structural tests** — deterministic checks for frontmatter, quoted trigger phrases, negative scope, and links
+- **Trigger tests** — verify skills trigger on correct phrases and don't trigger on unrelated ones
+- **Value tests** — A/B comparison to verify skills actually improve outcomes
+- **Compact DSL** — `valueTest()` function for easy test creation
+
+**Quick start:**
+
+1. Create your skill in `skills/<name>/SKILL.md` with quoted trigger phrases and negative scope:
+   ```markdown
+   ---
+   name: my-skill
+   description: >
+     This skill should be used when the user asks to "do X", "perform Y".
+     Not applicable for unrelated tasks.
+   ---
+   ```
+
+2. Create a test file in `tests/skills/<name>/test.js` using top-level await:
+   ```javascript
+   #!/usr/bin/env node
+   import { assertStructuralSkill, runTriggerTests } from "../../../skills/skill-craft/shared.js";
+   import { valueTest, assertValueTest } from "../../../skills/skill-craft/shared.js";
+
+   assertStructuralSkill("my-skill");
+
+   await runTriggerTests({
+     skill: "my-skill",
+     shouldTrigger: ["do X", "perform Y"],
+     shouldNotTrigger: ["unrelated task", "different domain"],
+   });
+
+   // Value tests (optional)
+   const result = await valueTest({
+     skill: "my-skill",
+     task: (name) => `How do I ${name}?`,
+     rubric: [{ pattern: /expected output/i, points: 1 }],
+   });
+   assertValueTest(result);
+   ```
+
+3. Run all tests:
+   ```bash
+   node skills/skill-craft/run.js
+   ```
+   Or run structural tests only (CI-friendly):
+   ```bash
+   node scripts/check-skills.js
+   ```
+
+**See also:** [`skills/skill-craft/README.md`](skills/skill-craft/README.md) for detailed documentation.
+
+### CI/CD
+
+A GitHub Actions workflow runs structural tests automatically on pushes and pull requests
+that modify skills. See [`.github/workflows/skills-structural-tests.yml`](.github/workflows/skills-structural-tests.yml).
+
+To run tests locally:
+```bash
+# Structural tests only (fast, deterministic)
+npm run test:structural  # or: node scripts/check-skills.js
+
+# Full test suite (includes trigger/value tests, requires pi and LLM)
+npm test
+```

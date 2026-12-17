@@ -1,5 +1,5 @@
 // Shared utilities for skill/agent evals (see skills/skill-craft/SKILL.md §3).
-// Imported by tests/skills/<name>/test.mjs files.
+// Imported by tests/skills/<name>/test.js files.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -37,13 +37,15 @@ export function assertLink(file, text) {
   }
 }
 
-export function assertStructuralSkill(skillDir) {
+export function assertStructuralSkill(skillDir, log = true) {
+  if (log) console.log(`Running ${skillDir} structural tests...`);
   const dir = path.join(root, "skills", skillDir);
   const file = path.join(dir, "SKILL.md");
   if (!fs.existsSync(file)) throw new Error(`${skillDir}: SKILL.md missing`);
   assertFrontmatter(file, skillDir);
   const { text } = frontmatter(file);
   assertLink(file, text);
+  if (log) console.log(`✓ ${skillDir} structural tests pass`);
 }
 
 export function assertStructuralAgent(agentFile) {
@@ -251,7 +253,7 @@ export function getAllSkillsExcept(exclude, baseDir = null) {
  * 
  * @example
  * ```javascript
- * import { valueTest } from "../skill-craft/shared.mjs";
+ * import { valueTest } from "../skill-craft/shared.js";
  * 
  * const result = await valueTest({
  *   skill: "tdd",
@@ -320,4 +322,81 @@ export function assertValueTest(result, message = null) {
     throw new Error(msg);
   }
   console.log(`✓ Value test PASS: with=${result.withScore}, without=${result.withoutScore}`);
+}
+
+/**
+ * Run trigger tests for a skill.
+ * 
+ * @param {object} options - Test configuration
+ * @param {string} options.skill - Skill name to test
+ * @param {string[]} options.shouldTrigger - Positive trigger phrases
+ * @param {string[]} options.shouldNotTrigger - Negative trigger phrases (should NOT trigger)
+ * @param {string} [options.skillsDir] - Path to skills directory (default: root + "/skills")
+ * @param {number} [options.delayMs=2000] - Delay between pi calls in milliseconds
+ * @returns {Promise<{positivePass: number, negativePass: number, totalPositive: number, totalNegative: number}>}
+ * @throws {Error} If trigger recall or false positive rate is not 100%
+ * 
+ * @example
+ * ```javascript
+ * import { runTriggerTests } from "../../../skills/skill-craft/shared.js";
+ * 
+ * const result = await runTriggerTests({
+ *   skill: "tdd",
+ *   shouldTrigger: ["do TDD", "red-green-refactor"],
+ *   shouldNotTrigger: ["refactor code", "write Java"],
+ * });
+ * // result = { positivePass: 2, negativePass: 2, totalPositive: 2, totalNegative: 2 }
+ * ```
+ */
+export async function runTriggerTests(options) {
+  const { skill, shouldTrigger, shouldNotTrigger, skillsDir: dir, delayMs = 2000 } = options;
+  const skillsDir = dir || path.join(root, "skills");
+  
+  if (shouldTrigger.length === 0) throw new Error(`${skill}: positive trigger set is empty`);
+  if (shouldNotTrigger.length === 0) throw new Error(`${skill}: negative trigger set is empty`);
+
+  // Check pi availability
+  const piAvailable = runTriggerTest("test", skillsDir) !== null;
+
+  if (!piAvailable) {
+    console.log(`✓ ${skill} trigger eval sets defined (${shouldTrigger.length} positive, ${shouldNotTrigger.length} negative) [pi not available, skipped live tests]`);
+    return { positivePass: 0, negativePass: 0, totalPositive: shouldTrigger.length, totalNegative: shouldNotTrigger.length };
+  }
+
+  console.log(`\nRunning trigger evals for ${skill} via pi...`);
+
+  let positivePass = 0;
+  let negativePass = 0;
+
+  for (const utterance of shouldTrigger) {
+    const skills = runTriggerTest(utterance, skillsDir);
+    if (delayMs > 0) await new Promise(r => setTimeout(r, delayMs));
+    if (skills && skills.includes(skill)) {
+      positivePass++;
+      console.log(`  ✓ "${utterance}" -> ${skill} loaded`);
+    } else {
+      console.log(`  ✗ "${utterance}" -> ${skill} NOT loaded (got: ${skills ? skills.join(", ") : "pi error"})`);
+    }
+  }
+
+  for (const utterance of shouldNotTrigger) {
+    const skills = runTriggerTest(utterance, skillsDir);
+    if (delayMs > 0) await new Promise(r => setTimeout(r, delayMs));
+    if (!skills || !skills.includes(skill)) {
+      negativePass++;
+      console.log(`  ✓ "${utterance}" -> ${skill} NOT loaded`);
+    } else {
+      console.log(`  ✗ "${utterance}" -> ${skill} loaded (false positive)`);
+    }
+  }
+
+  if (positivePass !== shouldTrigger.length) {
+    throw new Error(`Trigger recall: ${positivePass}/${shouldTrigger.length} (expected 100%)`);
+  }
+  if (negativePass !== shouldNotTrigger.length) {
+    throw new Error(`False positives: ${shouldNotTrigger.length - negativePass} (expected 0)`);
+  }
+  console.log(`✓ Trigger evals pass (${positivePass}/${shouldTrigger.length} recall, ${negativePass}/${shouldNotTrigger.length} no false positives)`);
+
+  return { positivePass, negativePass, totalPositive: shouldTrigger.length, totalNegative: shouldNotTrigger.length };
 }

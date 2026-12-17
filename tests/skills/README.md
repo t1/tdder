@@ -6,25 +6,25 @@ Per-skill evals that implement the checks described in `skills/skill-craft/SKILL
 
 Each skill that has evals gets its own directory under `tests/skills/<name>/` containing:
 
-- `test.mjs` — executable eval suite for that skill (structural + trigger + value checks)
+- `test.js` — executable eval suite for that skill (structural + trigger + value checks)
 - Any other fixtures the evals need
 
 ## Running
 
-- **All skill evals:** `node tests/skills/run.mjs`
-- **One skill:** `node tests/skills/<name>/test.mjs`
+- **All skill evals:** `node tests/skills/run.js`
+- **One skill:** `node tests/skills/<name>/test.js`
 - **Full test suite:** `npm test` (runs structural checks + skill evals + maven tests)
 
 ## Adding Evals for a New Skill
 
-1. Create `tests/skills/<name>/test.mjs`
-2. Import utilities from `./../shared.mjs` for structural checks and trigger testing
+1. Create `tests/skills/<name>/test.js`
+2. Import utilities from `./../shared.js` for structural checks and trigger testing
 3. Define trigger eval sets (positive/negative utterances) and value eval checks
 4. The runner will pick it up automatically
 
 ## Shared Utilities
 
-`shared.mjs` provides reusable functions for the evals described in
+`shared.js` provides reusable functions for the evals described in
 `skills/skill-craft/SKILL.md`:
 
 - **Structural checks ( §3a):**

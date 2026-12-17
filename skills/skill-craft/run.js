@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runner for per-skill evals (see skills/skill-craft/SKILL.md §3).
-// Discovers test.mjs files in tests/skills/<name>/ directories and runs them.
+// Discovers test.js files in tests/skills/<name>/ directories and runs them.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -15,18 +15,18 @@ if (!fs.existsSync(testsDir)) {
   process.exit(0);
 }
 
-// Find all directories under tests/skills/ that contain a test.mjs file
+// Find all directories under tests/skills/ that contain a test.js file
 const testDirs = fs.readdirSync(testsDir).filter(d => {
   const testPath = path.join(testsDir, d);
   if (!fs.statSync(testPath).isDirectory()) return false;
-  const testFile = path.join(testPath, "test.mjs");
+  const testFile = path.join(testPath, "test.js");
   return fs.existsSync(testFile);
 });
 
 let failures = 0;
 
 for (const dir of testDirs) {
-  const testFile = path.join(testsDir, dir, "test.mjs");
+  const testFile = path.join(testsDir, dir, "test.js");
   console.log(`\nRunning skill evals: ${dir}...`);
   const { status, stderr, stdout } = spawnSync("node", [testFile], {
     cwd: root,

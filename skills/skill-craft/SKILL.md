@@ -88,8 +88,8 @@ Never consider a skill finished while it fails its own trigger evals or shows no
 The tdder repo includes automated eval infrastructure under `tests/skills/`:
 
 - `shared.mjs` — reusable utilities for structural checks (frontmatter, links, dual formats)
-- `run.mjs` — discovers and runs per-skill test suites
-- Each skill with evals has its own `tests/skills/<name>/test.mjs`
+- `run.js` — discovers and runs per-skill test suites
+- Each skill with evals has its own `tests/skills/<name>/test.js`
 
 Trigger tests use a separate pi process to query which skills would load for a given prompt,
 providing automated recall/false-positive validation. Value tests remain manual (A/B with rubric).

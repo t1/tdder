@@ -35,10 +35,10 @@ When working on a new skill:
 3. **Test your skill:**
    ```bash
    # Run structural tests (deterministic)
-   node skills/skill-craft/run.mjs
+   node skills/skill-craft/run.js
    
    # Or run a specific skill's tests
-   node skills/my-skill/test.mjs
+   node skills/my-skill/test.js
    ```
 
 ## Test Infrastructure
@@ -47,7 +47,7 @@ This skill includes three types of automated evals:
 
 ### 1. Structural Tests (Deterministic, CI-friendly)
 
-Located in `shared.mjs`, these validate:
+Located in `shared.js`, these validate:
 - ✅ Frontmatter exists with `name` and `description`
 - ✅ Description has quoted trigger phrases
 - ✅ Description has negative scope ("Not applicable for...")
@@ -56,18 +56,18 @@ Located in `shared.mjs`, these validate:
 
 Run all structural tests:
 ```bash
-node scripts/check-skills.mjs
+node scripts/check-skills.js
 ```
 
 ### 2. Trigger Tests (Live pi calls)
 
-Located in `test.mjs`, these verify:
+Located in `test.js`, these verify:
 - ✅ Skill triggers on representative positive phrases
 - ✅ Skill does NOT trigger on negative phrases
 
 Run trigger tests:
 ```bash
-node skills/skill-craft/test.mjs
+node skills/skill-craft/test.js
 ```
 
 **Note:** Trigger tests use pi subprocess calls which may have flakiness due to pi's internal caching. For most reliable results:
@@ -77,7 +77,7 @@ node skills/skill-craft/test.mjs
 
 ### 3. Value Tests (A/B comparison with rubric scoring)
 
-Located in `value-test.mjs`, these verify the skill actually improves outcomes:
+Located in `value-test.js`, these verify the skill actually improves outcomes:
 1. Run a task WITH the skill loaded
 2. Run the same task WITHOUT the skill loaded
 3. Score both outputs against a rubric
@@ -85,7 +85,7 @@ Located in `value-test.mjs`, these verify the skill actually improves outcomes:
 
 Run value tests:
 ```bash
-node skills/skill-craft/value-test.mjs
+node skills/skill-craft/value-test.js
 ```
 
 **Note:** Value tests cost 2 LLM calls per test and may be slow. They are recommended for widely-used meta-skills like skill-craft itself.
@@ -96,34 +96,64 @@ node skills/skill-craft/value-test.mjs
 skills/skill-craft/
 ├── SKILL.md              # The skill definition
 ├── README.md             # This file
-├── run.mjs               # Test runner (discovers and runs all skill tests)
-├── shared.mjs            # Shared utilities for structural tests
-├── test.mjs              # skill-craft specific tests (trigger evals)
-└── value-test.mjs        # Value evals with rubric scoring
+├── run.js               # Test runner (discovers and runs all skill tests from tests/skills/)
+└── shared.js            # Shared utilities and DSL for tests
+
+tests/skills/
+├── <skill-name>/
+│   └── test.js          # Skill-specific tests: structural + trigger + value
 ```
+
+**Note:** All test files live in `tests/skills/<name>/test.js`, not in the skills directory itself.
+This separates test code from skill definitions.
 
 ## Creating Tests for Your Skill
 
-1. Create a `test.mjs` file in your skill directory
-2. Import utilities from `../skill-craft/shared.mjs`
-3. Define your trigger test sets
-4. Run with `node skills/your-skill/test.mjs`
+1. Create a `test.js` file in `tests/skills/<name>/`
+2. Import utilities from `../../../skills/skill-craft/shared.js`
+3. Define your trigger test sets and/or value tests
+4. Run with `node tests/skills/<name>/test.js` or use the runner
 
-Example:
+**Example test file (`tests/skills/my-skill/test.js`):**
 ```javascript
-import { assertStructuralSkill, runTriggerTest } from "../skill-craft/shared.mjs";
+import { assertStructuralSkill, runTriggerTest } from "../../../skills/skill-craft/shared.js";
+import { valueTest, assertValueTest } from "../../../skills/skill-craft/shared.js";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { setTimeout } from "node:timers/promises";
 
-// Structural tests
-assertStructuralSkill("my-skill");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
-// Trigger tests
-const shouldTrigger = ["do X", "perform Y"];
-const shouldNotTrigger = ["unrelated task", "different domain"];
+(async function main() {
+  // Structural tests
+  assertStructuralSkill("my-skill");
 
-for (const u of shouldTrigger) {
-  const skills = runTriggerTest(u, "/path/to/my-skill");
-  if (!skills.includes("my-skill")) throw new Error(`Failed: ${u}`);
-}
+  // Trigger tests
+  const shouldTrigger = ["do X", "perform Y"];
+  const shouldNotTrigger = ["unrelated task", "different domain"];
+  const skillsDir = path.join(root, "skills");
+
+  if (runTriggerTest("test", skillsDir) !== null) {
+    for (const u of shouldTrigger) {
+      const skills = runTriggerTest(u, skillsDir);
+      await setTimeout(2000);
+      if (!skills.includes("my-skill")) throw new Error(`Failed: ${u}`);
+    }
+    for (const u of shouldNotTrigger) {
+      const skills = runTriggerTest(u, skillsDir);
+      await setTimeout(2000);
+      if (skills.includes("my-skill")) throw new Error(`False positive: ${u}`);
+    }
+  }
+
+  // Value tests (optional)
+  const result = await valueTest({
+    skill: "my-skill",
+    task: (name) => `How do I ${name}?`,
+    rubric: [{ pattern: /expected output/i, points: 1 }],
+  });
+  assertValueTest(result);
+})();
 ```
 
 ## Best Practices
@@ -182,7 +212,7 @@ A good rubric has:
 - **Specific patterns** (regex or string matches) for each criterion
 - **Clear scoring** (typically 1 point per criterion)
 
-**✅ Good Rubric Example (from skill-craft value-test.mjs):**
+**✅ Good Rubric Example (from skill-craft value-test.js):**
 ```javascript
 const skillCraftRubric = [
   { name: "mentions frontmatter contract", pattern: /frontmatter.*name.*description/i, points: 1 },
@@ -205,10 +235,19 @@ Add to your `package.json`:
 ```json
 {
   "scripts": {
-    "test": "node scripts/check-skills.mjs && node skills/skill-craft/run.mjs"
+    "test": "node scripts/check-skills.js && node skills/skill-craft/run.js"
   }
 }
 ```
+
+**What each command does:**
+- `scripts/check-skills.js` - Structural tests (fast, deterministic, CI-friendly)
+- `skills/skill-craft/run.js` - Trigger + value tests (slower, requires pi and LLM)
+
+**Recommendation:**
+- Run structural tests in CI on every commit
+- Run trigger/value tests nightly or on demand (due to LLM costs and time)
+- Use `--offline` flag with Maven tests when running in CI without network
 
 ## Troubleshooting
 

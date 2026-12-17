@@ -1,0 +1,33 @@
+name: Structural Tests
+
+on:
+  push:
+    branches: [trunk]
+    paths:
+      - 'skills/**'
+      - 'scripts/check-skills.js'
+  pull_request:
+    branches: [trunk]
+    paths:
+      - 'skills/**'
+      - 'scripts/check-skills.js'
+
+jobs:
+  structural-tests:
+    name: Structural Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run structural tests
+        run: node scripts/check-skills.js

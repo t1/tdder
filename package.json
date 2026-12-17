@@ -13,7 +13,8 @@
     "sync-extensions": "./scripts/sync-extensions.sh",
     "prepare": "./scripts/sync-extensions.sh",
     "sync-root-deps": "./scripts/sync-root-deps.ts",
-    "test": "node scripts/check-skills.mjs && node skills/skill-craft/run.mjs && npm --prefix extensions/maven test"
+    "test": "node scripts/check-skills.js && node skills/skill-craft/run.js && npm --prefix extensions/maven test",
+    "test:structural": "node scripts/check-skills.js"
   },
   "peerDependencies": {
     "@earendil-works/pi-ai": "*",
