@@ -37,6 +37,8 @@ or anything similar. All that is the user's privilege!
 - Never add a `Co-Authored-By` trailer.
 - Squash related commits into one before finishing a task (e.g. a plan's worth of work
   becomes a single commit).
+- **Prefer to squash or amend fixes into the actual feature change commit** if it's not yet pushed.
+  Only create a separate fix commit if it has already been pushed.
 
 ## Documentation
 
