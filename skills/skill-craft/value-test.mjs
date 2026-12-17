@@ -11,9 +11,21 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { randomBytes } from "node:crypto";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const skillPath = path.join(root, "skills", "skill-craft");
+
+// Generate a random organization name to avoid LLM pre-training contamination
+// Since tdder is public on GitHub, any hardcoded name could be in training data
+function generateRandomOrgName() {
+  const adj = ["Red", "Blue", "Green", "Quick", "Swift", "Agile", "Nimble", "Bold", "Sharp", "Bright"];
+  const noun = ["Lion", "Tiger", "Eagle", "Wolf", "Bear", "Hawk", "Fox", "Lynx", "Puma", "Jaguar"];
+  const num = Math.floor(Math.random() * 10000);
+  return `${adj[Math.floor(Math.random() * adj.length)]}${noun[Math.floor(Math.random() * noun.length)]}${num}`;
+}
+
+const orgName = generateRandomOrgName();
 
 /**
  * Run pi with a prompt and return the output.
@@ -86,12 +98,13 @@ const skillCraftRubric = [
   { name: "mentions value evals or fluff test", pattern: /value.*eval|fluff.*test|A\/B/i, points: 1 },
 ];
 
-// Representative task: Use an organization-specific prompt to avoid LLM pre-training contamination
-// "AcmeCorp789" is a fictional org name unlikely to appear in training data
-const task = `I need to create a skill for AcmeCorp789's internal code review process. What are the best practices for designing this skill?`;
+// Representative task: Use a randomized organization name to avoid LLM pre-training contamination
+// Since tdder is public on GitHub, any hardcoded name could appear in future training data
+const task = `I need to create a skill for ${orgName}'s internal code review process. What are the best practices for designing this skill?`;
 
 (async function main() {
   console.log("Running value eval for skill-craft...\n");
+  console.log(`Generated random org name: ${orgName}\n`);
   console.log(`Task: ${task}\n`);
 
   // Run with skill
