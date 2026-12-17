@@ -17,25 +17,25 @@ if (!fs.existsSync(skillsDir)) {
 }
 
 // Find all directories under skills/ that contain a test.mjs file
-const skillDirs = fs.readdirSync(skillsDir).filter(d => {
+const skillTestDirs = fs.readdirSync(skillsDir).filter(d => {
   const skillPath = path.join(skillsDir, d);
   if (!fs.statSync(skillPath).isDirectory()) return false;
   const testFile = path.join(skillPath, "test.mjs");
   return fs.existsSync(testFile);
 });
 
-// Find all directories under tests/skills/ that contain a value-test.mjs file
-const valueTestDirs = fs.existsSync(testsDir) ? fs.readdirSync(testsDir).filter(d => {
+// Find all directories under tests/skills/ that contain a test.mjs file
+const testTestDirs = fs.existsSync(testsDir) ? fs.readdirSync(testsDir).filter(d => {
   const testPath = path.join(testsDir, d);
   if (!fs.statSync(testPath).isDirectory()) return false;
-  const valueTestFile = path.join(testPath, "value-test.mjs");
-  return fs.existsSync(valueTestFile);
+  const testFile = path.join(testPath, "test.mjs");
+  return fs.existsSync(testFile);
 }) : [];
 
 let failures = 0;
 
-// Run trigger tests (test.mjs in skills/)
-for (const dir of skillDirs) {
+// Run tests from skills/ (legacy location)
+for (const dir of skillTestDirs) {
   const testFile = path.join(skillsDir, dir, "test.mjs");
   console.log(`\nRunning skill evals: ${dir}...`);
   const { status, stderr, stdout } = spawnSync("node", [testFile], {
@@ -50,19 +50,19 @@ for (const dir of skillDirs) {
   }
 }
 
-// Run value tests (value-test.mjs in tests/skills/)
-for (const dir of valueTestDirs) {
-  const testFile = path.join(testsDir, dir, "value-test.mjs");
-  console.log(`\nRunning value evals: ${dir}...`);
+// Run tests from tests/skills/ (new location - merged trigger + value tests)
+for (const dir of testTestDirs) {
+  const testFile = path.join(testsDir, dir, "test.mjs");
+  console.log(`\nRunning skill evals: ${dir}...`);
   const { status, stderr, stdout } = spawnSync("node", [testFile], {
     cwd: root,
     encoding: "utf8",
-    timeout: 180000, // 3 minutes per value test (2 pi calls x ~1min each + buffer)
+    timeout: 180000, // 3 minutes for tests with pi calls
   });
   if (stdout) console.log(stdout);
   if (stderr) console.error(stderr);
   if (status !== 0) {
-    console.error(`FAIL: ${dir} value evals failed (exit ${status})`);
+    console.error(`FAIL: ${dir} evals failed (exit ${status})`);
     failures++;
   }
 }
@@ -71,4 +71,5 @@ if (failures) {
   console.error(`\n${failures} skill eval suite(s) failed`);
   process.exit(1);
 }
-console.log(`\nAll ${skillDirs.length} skill eval suites and ${valueTestDirs.length} value test suites passed`);
+const totalTests = skillTestDirs.length + testTestDirs.length;
+console.log(`\nAll ${totalTests} skill eval suites passed`);
