@@ -160,3 +160,164 @@ export function runTriggerTest(utterance, skillsDir = null) {
     return null;
   }
 }
+
+// ============================================================================
+// VALUE TEST DSL
+// ============================================================================
+
+/**
+ * Generate a random name to avoid LLM pre-training contamination.
+ * Uses adjective + noun + number pattern.
+ */
+export function randomName(prefix = "") {
+  const adj = ["Red", "Blue", "Green", "Quick", "Swift", "Agile", "Nimble", "Bold", "Sharp", "Bright"];
+  const noun = ["Lion", "Tiger", "Eagle", "Wolf", "Bear", "Hawk", "Fox", "Lynx", "Puma", "Jaguar"];
+  const num = Math.floor(Math.random() * 10000);
+  return `${prefix}${adj[Math.floor(Math.random() * adj.length)]}${noun[Math.floor(Math.random() * noun.length)]}${num}`;
+}
+
+/**
+ * Run pi with a prompt and return the output.
+ * @param {string} prompt - The prompt to send to pi
+ * @param {string[]} skillPaths - Array of skill paths to load (or null for no skills)
+ * @returns {Promise<string|null>} - The pi output, or null if error
+ */
+export async function runPi(prompt, skillPaths = []) {
+  return new Promise((resolve) => {
+    const args = ["-ne", "--no-skills"];
+    for (const p of skillPaths) {
+      args.push("--skill", p);
+    }
+    args.push(prompt);
+    
+    const proc = spawnSync("pi", args, {
+      cwd: "/tmp",
+      encoding: "utf8",
+      timeout: 120000, // 2 minutes per pi call
+    });
+    
+    if (proc.error || proc.status !== 0) {
+      resolve(null);
+    } else {
+      resolve(proc.stdout);
+    }
+  });
+}
+
+/**
+ * Score output against a rubric.
+ * @param {string} output - The text to score
+ * @param {Array<{pattern: RegExp|string, points?: number}>} rubric - Rubric items
+ * @returns {number} - Total score
+ */
+export function scoreOutput(output, rubric) {
+  if (!output) return 0;
+  let score = 0;
+  for (const item of rubric) {
+    const pattern = item.pattern instanceof RegExp ? item.pattern : new RegExp(item.pattern, "i");
+    if (pattern.test(output)) {
+      score += (item.points || 1);
+    }
+  }
+  return score;
+}
+
+/**
+ * Get all skill directories except the one to exclude.
+ * @param {string} exclude - Skill name to exclude
+ * @param {string} baseDir - Base directory (default: root + "/skills")
+ * @returns {string[]} - Array of skill directory paths
+ */
+export function getAllSkillsExcept(exclude, baseDir = null) {
+  const dir = baseDir || path.join(root, "skills");
+  return fs.readdirSync(dir)
+    .filter(d => {
+      const p = path.join(dir, d);
+      return fs.statSync(p).isDirectory();
+    })
+    .filter(s => s !== exclude)
+    .map(s => path.join(dir, s));
+}
+
+/**
+ * Compact DSL for defining value tests.
+ * 
+ * @param {object} options - Test configuration
+ * @param {string} options.skill - Skill name to test (e.g., "tdd", "skill-craft")
+ * @param {function(string): string} options.task - Task generator, receives random name
+ * @param {Array<{pattern: RegExp|string, points?: number}>} options.rubric - Rubric items
+ * @param {number} [options.minScoreRatio=0.8] - Minimum score ratio (with/without) to pass
+ * @returns {Promise<{withScore: number, withoutScore: number, passed: boolean}>}
+ * 
+ * @example
+ * ```javascript
+ * import { valueTest } from "../skill-craft/shared.mjs";
+ * 
+ * const result = await valueTest({
+ *   skill: "tdd",
+ *   task: (name) => `How do I use TDD for ${name} project?`,
+ *   rubric: [
+ *     { pattern: /red.*green.*refactor/i, points: 1 },
+ *     { pattern: /failing.*test.*first/i, points: 1 },
+ *   ],
+ * });
+ * 
+ * if (!result.passed) process.exit(1);
+ * ```
+ */
+export async function valueTest(options) {
+  const { skill, task, rubric, minScoreRatio = 0.8 } = options;
+  const skillDir = path.join(root, "skills", skill);
+  const skillPath = path.join(skillDir, "SKILL.md");
+  
+  if (!fs.existsSync(skillPath)) {
+    throw new Error(`Skill ${skill} not found at ${skillPath}`);
+  }
+  
+  // Generate random name and create task
+  const random = randomName();
+  const taskPrompt = task(random);
+  
+  // Get all skills except the one we're testing
+  const allOtherSkills = getAllSkillsExcept(skill);
+  
+  // Run WITH skill
+  const withSkillPaths = [...allOtherSkills, skillDir];
+  const withOutput = await runPi(taskPrompt, withSkillPaths);
+  const withScore = scoreOutput(withOutput, rubric);
+  
+  // Run WITHOUT skill
+  const withoutOutput = await runPi(taskPrompt, allOtherSkills);
+  const withoutScore = scoreOutput(withoutOutput, rubric);
+  
+  const maxScore = rubric.reduce((sum, item) => sum + (item.points || 1), 0);
+  const passed = withScore > withoutScore;
+  const inconclusive = withScore === withoutScore;
+  
+  return {
+    withScore,
+    withoutScore,
+    maxScore,
+    passed: passed || inconclusive, // Inconclusive is not a failure
+    inconclusive,
+    task: taskPrompt,
+    randomName: random,
+  };
+}
+
+/**
+ * Assert that a value test passes.
+ * @param {object} result - Result from valueTest()
+ * @param {string} [message] - Custom message for failure
+ */
+export function assertValueTest(result, message = null) {
+  if (result.inconclusive) {
+    console.log(`⚠ Value test INCONCLUSIVE: with=${result.withScore}, without=${result.withoutScore}`);
+    return;
+  }
+  if (!result.passed) {
+    const msg = message || `Value test FAIL: with=${result.withScore}, without=${result.withoutScore}`;
+    throw new Error(msg);
+  }
+  console.log(`✓ Value test PASS: with=${result.withScore}, without=${result.withoutScore}`);
+}

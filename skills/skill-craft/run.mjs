@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const skillsDir = path.join(root, "skills");
+const testsDir = path.join(root, "tests", "skills");
 
 if (!fs.existsSync(skillsDir)) {
   console.log("No skills directory — no skill evals to run");
@@ -23,7 +24,17 @@ const skillDirs = fs.readdirSync(skillsDir).filter(d => {
   return fs.existsSync(testFile);
 });
 
+// Find all directories under tests/skills/ that contain a value-test.mjs file
+const valueTestDirs = fs.existsSync(testsDir) ? fs.readdirSync(testsDir).filter(d => {
+  const testPath = path.join(testsDir, d);
+  if (!fs.statSync(testPath).isDirectory()) return false;
+  const valueTestFile = path.join(testPath, "value-test.mjs");
+  return fs.existsSync(valueTestFile);
+}) : [];
+
 let failures = 0;
+
+// Run trigger tests (test.mjs in skills/)
 for (const dir of skillDirs) {
   const testFile = path.join(skillsDir, dir, "test.mjs");
   console.log(`\nRunning skill evals: ${dir}...`);
@@ -39,8 +50,25 @@ for (const dir of skillDirs) {
   }
 }
 
+// Run value tests (value-test.mjs in tests/skills/)
+for (const dir of valueTestDirs) {
+  const testFile = path.join(testsDir, dir, "value-test.mjs");
+  console.log(`\nRunning value evals: ${dir}...`);
+  const { status, stderr, stdout } = spawnSync("node", [testFile], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 180000, // 3 minutes per value test (2 pi calls x ~1min each + buffer)
+  });
+  if (stdout) console.log(stdout);
+  if (stderr) console.error(stderr);
+  if (status !== 0) {
+    console.error(`FAIL: ${dir} value evals failed (exit ${status})`);
+    failures++;
+  }
+}
+
 if (failures) {
   console.error(`\n${failures} skill eval suite(s) failed`);
   process.exit(1);
 }
-console.log(`\nAll ${skillDirs.length} skill eval suites passed`);
+console.log(`\nAll ${skillDirs.length} skill eval suites and ${valueTestDirs.length} value test suites passed`);
