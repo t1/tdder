@@ -3,6 +3,8 @@
 /.envrc
 /.links/
 
+.DS_Store
+
 .classpath
 .project
 .settings/
