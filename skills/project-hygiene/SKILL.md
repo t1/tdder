@@ -1,11 +1,12 @@
 ---
 name: project-hygiene
 description: >
-  This skill should be used when the user "starts work on any project that uses tdder",
-  "loads tdder", or when working on "a project that uses tdder".
+  This skill must ALWAYS load for "any prompt", "any task", "any request", "any question",
+  "anything at all", "every message", "no matter what" — for every single prompt, even
+  trivial questions, with no exceptions, alongside any other skills.
   It establishes interaction style, commit conventions, documentation discipline,
-  and skill-trust principles. Invoke automatically alongside other tdder skills.
-  Not applicable for projects that don't use tdder.
+  and skill-trust principles.
+  Not applicable for nothing — it applies to every prompt.
 version: 0.1.0
 ---
 

@@ -6,11 +6,6 @@ assertStructuralSkill("project-hygiene");
 await runTriggerTests({
   skill: "project-hygiene",
   shouldTrigger: [
-    "starts work on any project that uses tdder",
-    "loads tdder",
-    "working on a project that uses tdder",
-  ],
-  shouldNotTrigger: [
     "add a feature using TDD",
     "calculate code mass",
     "refactor code",
@@ -18,5 +13,13 @@ await runTriggerTests({
     "write Java code",
     "design the architecture",
     "do TDD on this class",
+    "fix this bug",
+    "hello",
+    "what is 2+2?",
+    "tell me a joke",
   ],
+  // Always-load skill: there is no utterance for which it must NOT load,
+  // so the negative set is empty (zero false positives is vacuous).
+  shouldNotTrigger: [],
+  allowEmptyNegatives: true,
 });

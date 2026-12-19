@@ -331,6 +331,7 @@ export function assertValueTest(result, message = null) {
  * @param {string} options.skill - Skill name to test
  * @param {string[]} options.shouldTrigger - Positive trigger phrases
  * @param {string[]} options.shouldNotTrigger - Negative trigger phrases (should NOT trigger)
+ * @param {boolean} [options.allowEmptyNegatives=false] - Allow an empty negative set (always-load skills)
  * @param {string} [options.skillsDir] - Path to skills directory (default: root + "/skills")
  * @param {number} [options.delayMs=2000] - Delay between pi calls in milliseconds
  * @returns {Promise<{positivePass: number, negativePass: number, totalPositive: number, totalNegative: number}>}
@@ -349,11 +350,15 @@ export function assertValueTest(result, message = null) {
  * ```
  */
 export async function runTriggerTests(options) {
-  const { skill, shouldTrigger, shouldNotTrigger, skillsDir: dir, delayMs = 2000 } = options;
+  const { skill, shouldTrigger, shouldNotTrigger, skillsDir: dir, delayMs = 2000, allowEmptyNegatives = false } = options;
   const skillsDir = dir || path.join(root, "skills");
-  
+
   if (shouldTrigger.length === 0) throw new Error(`${skill}: positive trigger set is empty`);
-  if (shouldNotTrigger.length === 0) throw new Error(`${skill}: negative trigger set is empty`);
+  // An empty negative set is only legitimate for always-load skills (zero false
+  // positives is vacuous there); for all other skills, omitting negatives is a mistake.
+  if (shouldNotTrigger.length === 0 && !allowEmptyNegatives) {
+    throw new Error(`${skill}: negative trigger set is empty (pass allowEmptyNegatives: true for always-load skills)`);
+  }
 
   // Check pi availability
   const piAvailable = runTriggerTest("test", skillsDir) !== null;
