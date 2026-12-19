@@ -29,6 +29,9 @@ or anything similar. All that is the user's privilege!
 - When asked why you did something, never answer from what seems plausible. Research this
   session's transcript, thinking, and tool calls; only if the action isn't found there, ask the
   user whether to search older/other session logs. If you can't verify it, say so.
+  The full transcript — including everything before the last compaction — is stored as jsonl
+  session logs, so prefer searching those files directly (e.g. with grep) over relying on recall;
+  grep is exhaustive where in-context memory is not. Interpret the raw hits afterwards.
 - **Never use local/private auto memory.** Store all learnings and conventions in project files (e.g. `CLAUDE.md`,
   `README.md`), so they are shared with everyone working on the project.
 
