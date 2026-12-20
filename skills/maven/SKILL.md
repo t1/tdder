@@ -47,6 +47,12 @@ Never trust version numbers from web search snippets, training data, or other se
 
 Use your platform binding's version-lookup tool first.
 
+Never conclude an artifact or version does not exist from the local `~/.m2` cache —
+an artifact that was never downloaded is absent from the cache, not from Central.
+Look up the exact `groupId:artifactId` before claiming non-existence.
+Sibling modules of a group (e.g. `quarkus-mcp-server-skills` next to
+`quarkus-mcp-server-stdio`) are separate artifacts that may share the same version.
+
 If that is not available, directly use the Maven repository metadata as a last resort.
 DO NOT USE search.maven.org — it's obsolete and returns outdated versions!
 Note: repo1.maven.org returns 403 for User-Agents that look like AI or crawlers.
@@ -181,13 +187,14 @@ mvn package -DskipTests
 
 ## JDT and Maven Output Isolation
 
-If the jdtls plugin (based on Eclipse JDT, used by VS Code Java and Eclipse IDE) is active,
-**always check** that `.settings/org.eclipse.jdt.core.prefs` compiler compliance matches the
-POM's `maven.compiler.source`/`maven.compiler.target`. A mismatch (e.g. JDT on Java 17, POM
-on Java 21) causes JDT to flag valid API calls as errors.
+If the jdtls plugin (based on Eclipse JDT, used by VS Code Java and Eclipse IDE)
+is active, **always check** that `.settings/org.eclipse.jdt.core.prefs` compiler
+compliance matches the POM's `maven.compiler.source`/`maven.compiler.target`.
+A mismatch (e.g. JDT on Java 17, POM on Java 21) causes JDT to flag valid API
+calls as errors.
 
-JDT can also compile into the same `target/classes` directory as Maven, causing intermittent
-build failures:
+JDT can also compile into the same `target/classes` directory as Maven, causing
+intermittent build failures:
 
 - **Symptom**: `java.lang.Error: Unresolved compilation problems` at runtime, despite
   `mvn compile` succeeding ("Nothing to compile — all classes are up to date")
