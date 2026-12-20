@@ -94,15 +94,18 @@ Do not try to solve multiple problems at once.
 
 ## Human-in-the-Loop
 
-Check the project's `.claude/tdder.local.md` settings file (in the project root) for the
-human-in-the-loop level. If no settings file exists, use `AskUserQuestion` to ask:
+Check the project's settings file for the human-in-the-loop level: `.pi/tdder.local.md`
+when running in pi, `.claude/tdder.local.md` when running in Claude Code (both in the
+project root; when reading, check both, the one matching the current agent first). If no
+settings file exists, use `AskUserQuestion` to ask:
 
 - **Question:** "How much involvement do you want during TDD cycles?"
 - **Options:**
     - "Every phase (Recommended)" — stop after each Red, Green, Refactor phase
     - "End of cycle" — stop after each complete Red-Green-Refactor cycle
     - "Off" — run autonomously, report results at the end
-- Persist the choice in `.claude/tdder.local.md` so subsequent sessions reuse it.
+- Persist the choice in `.pi/tdder.local.md` (pi) or `.claude/tdder.local.md` (Claude Code)
+  so subsequent sessions reuse it.
 
 ### Level: `every-phase`
 

@@ -215,7 +215,9 @@ before editing matching files:
 ### Human-in-the-Loop
 
 If no settings file exists, the TDD skill will ask on first use and persist your choice.
-You can also create `.claude/tdder.local.md` manually in your project root:
+The file lives at `.pi/tdder.local.md` when running in pi and `.claude/tdder.local.md` when
+running in Claude Code (when reading, both are checked, the one matching the current agent
+first). You can also create it manually in your project root:
 
 ```markdown
 ---
