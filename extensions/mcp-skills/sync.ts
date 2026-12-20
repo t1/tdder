@@ -74,6 +74,27 @@ export async function getSkillEntry(client: SkillsClient, uri: string): Promise<
 }
 
 /**
+ * Sync one server: either a single skill by URI (skills/get) or everything it lists
+ * (skills/list). Servers that do not declare the skills extension are skipped.
+ */
+export async function syncOneServer(
+	client: SkillsClient,
+	serverName: string,
+	cacheDir: string,
+	uri: string | undefined,
+): Promise<ServerSyncResult[]> {
+	if (uri) {
+		const entry = await getSkillEntry(client, uri);
+		return [await syncSkillEntries(client, serverName, cacheDir, [entry])];
+	}
+	if (!declaresSkillsExtension(client)) {
+		return [{ server: serverName, skills: [], skipped: ["does not declare io.modelcontextprotocol/skills"], errors: [] }];
+	}
+	const entries = await listSkillEntries(client);
+	return [await syncSkillEntries(client, serverName, cacheDir, entries)];
+}
+
+/**
  * Verify and materialize skill entries into `<cacheDir>/<server>/<skill>/…`, then prune
  * skills of this server that are no longer listed. Returns what happened.
  */

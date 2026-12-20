@@ -8,9 +8,11 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { CONFIG_DIR_NAME, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { McpClient, StdioTransport, StreamableHttpTransport, type McpTransport } from "@earendil-works/pi-mcp";
+import { SKILLS_EXTENSION_ID } from "./sync.ts";
 
 export interface SkillsServerEntry {
 	name: string;
@@ -54,6 +56,13 @@ export function loadSkillsServerConfigs(
 		.map(([name, config]) => ({ name, config }));
 }
 
+/** Expand a leading `~` to the home directory, like pi's builtin MCP manager does for command/args/cwd. */
+export function expandHomePath(value: string): string {
+	if (value === "~") return homedir();
+	if (value.startsWith("~/") || (process.platform === "win32" && value.startsWith("~\\"))) return join(homedir(), value.slice(2));
+	return value;
+}
+
 /** `${VAR}` interpolation as in mcp.json. `!command` values are not executed here. */
 export function interpolateEnv(value: string): string | undefined {
 	if (value.startsWith("!")) return undefined;
@@ -87,12 +96,11 @@ export async function connectToServer(
 		}
 		let cwd = sessionCwd;
 		if (typeof config.cwd === "string") {
-			const expanded = config.cwd.startsWith("~/") ? join(getAgentDir(), "..", config.cwd.slice(2)) : config.cwd;
-			cwd = resolve(sessionCwd, expanded);
+			cwd = resolve(sessionCwd, expandHomePath(config.cwd));
 		}
 		transport = new StdioTransport({
-			command: config.command,
-			args: (config.args as string[] | undefined) ?? [],
+			command: expandHomePath(config.command),
+			args: ((config.args as string[] | undefined) ?? []).map(expandHomePath),
 			cwd,
 			env,
 		});
@@ -114,6 +122,9 @@ export async function connectToServer(
 	const client = new McpClient({
 		name: "tdder-mcp-skills",
 		version: "0.1.0",
+		// Declare the skills extension on the client side too: servers reject skills/list
+		// with -32021 unless the client advertises io.modelcontextprotocol/skills.
+		capabilities: { extensions: { [SKILLS_EXTENSION_ID]: {} } },
 		requestTimeoutMs: timeoutMs,
 		protocol: config.protocol === "2026-07-28" ? "2026-07-28" : "auto",
 	});

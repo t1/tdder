@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { connectToServer, loadSkillsServerConfigs } from "./server-config.ts";
-import { declaresSkillsExtension, getSkillEntry, listSkillEntries, syncSkillEntries, verifyCachedSkills, type ServerSyncResult, type SkillsClient } from "./sync.ts";
+import { syncOneServer, verifyCachedSkills, type ServerSyncResult } from "./sync.ts";
 
 function cacheDir(): string {
 	return join(getAgentDir(), "mcp-skills");
@@ -66,7 +66,7 @@ export default function (pi: ExtensionAPI) {
 					continue;
 				}
 				try {
-					results.push(...(await syncOneServer(connected.server.client, entry.name, params.uri)));
+					results.push(...(await syncOneServer(connected.server.client, entry.name, cacheDir(), params.uri)));
 				} catch (error) {
 					results.push({ server: entry.name, skills: [], skipped: [], errors: [errorMessage(error)] });
 				} finally {
@@ -76,22 +76,6 @@ export default function (pi: ExtensionAPI) {
 			return summarize(results);
 		},
 	});
-}
-
-async function syncOneServer(
-	client: SkillsClient,
-	serverName: string,
-	uri: string | undefined,
-): Promise<ServerSyncResult[]> {
-	if (uri) {
-		const entry = await getSkillEntry(skillsClient, uri);
-		return [await syncSkillEntries(skillsClient, serverName, cacheDir(), [entry])];
-	}
-	if (!declaresSkillsExtension(skillsClient)) {
-		return [{ server: serverName, skills: [], skipped: ["does not declare io.modelcontextprotocol/skills"], errors: [] }];
-	}
-	const entries = await listSkillEntries(skillsClient);
-	return [await syncSkillEntries(skillsClient, serverName, cacheDir(), entries)];
 }
 
 function summarize(results: ServerSyncResult[]) {

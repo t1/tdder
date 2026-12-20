@@ -9,6 +9,7 @@ import {
 	MAX_BYTES_PER_SKILL,
 	MAX_FILES_PER_SKILL,
 	SKILLS_EXTENSION_ID,
+	syncOneServer,
 	syncSkillEntries,
 	verifyCachedSkills,
 	type SkillEntry,
@@ -81,7 +82,7 @@ describe("listSkillEntries", () => {
 	it("follows pagination cursors", async () => {
 		const entry = skillEntry("skill://a/SKILL.md", "a", [{ uri: "skill://a/SKILL.md", text: "---\nname: a\n---\n" }]);
 		const client = fakeClient({}, {
-			pages: [[{ skills: [entry], nextCursor: "1" }], [{ skills: [] }]],
+			pages: [{ skills: [entry], nextCursor: "1" }, { skills: [] }],
 		});
 		const entries = await listSkillEntries(client);
 		expect(entries).toHaveLength(1);
@@ -92,7 +93,7 @@ describe("listSkillEntries", () => {
 describe("getSkillEntry", () => {
 	it("returns the entry for a URI", async () => {
 		const entry = skillEntry("skill://a/SKILL.md", "a", [{ uri: "skill://a/SKILL.md", text: "x" }]);
-		const client = fakeClient({}, { pages: [[{ skills: [entry] }]] });
+		const client = fakeClient({}, { entries: [entry] });
 		expect((await getSkillEntry(client, "skill://a/SKILL.md")).uri).toBe("skill://a/SKILL.md");
 	});
 });
@@ -119,7 +120,7 @@ describe("syncSkillEntries", () => {
 
 	it("rejects a file whose digest does not match the manifest and drops the skill", async () => {
 		const entry = skillEntry("skill://a/SKILL.md", "a", [{ uri: "skill://a/SKILL.md", text: "tampered" }]);
-		const client = fakeClient({ "skill://a/SKILL.md": "tampered" });
+		const client = fakeClient({ "skill://a/SKILL.md": "tamper3d" });
 		const result = await syncSkillEntries(client, "s", cacheDir, [entry]);
 		expect(result.skills).toEqual([]);
 		expect(result.errors.join("\n")).toContain("digest mismatch");
@@ -165,6 +166,37 @@ describe("syncSkillEntries", () => {
 		const result = await syncSkillEntries(fakeClient({ "skill://a/SKILL.md": "x" }), "s", cacheDir, [entry]);
 		expect(result.skills).toEqual(["a"]);
 		expect(await readdir(join(cacheDir, "s"))).toEqual(["a"]);
+	});
+});
+
+describe("syncOneServer", () => {
+	it("lists and materializes skills using the passed client", async () => {
+		const entry = skillEntry("skill://acme/SKILL.md", "acme", [{ uri: "skill://acme/SKILL.md", text: "---\nname: acme\n---\n" }]);
+		const client = fakeClient({ "skill://acme/SKILL.md": "---\nname: acme\n---\n" }, { pages: [{ skills: [entry] }] });
+		const results = await syncOneServer(client, "acme-server", cacheDir, undefined);
+		expect(results).toHaveLength(1);
+		expect(results[0].server).toBe("acme-server");
+		expect(results[0].skills).toEqual(["acme"]);
+		expect(results[0].errors).toEqual([]);
+		expect(client.requests).toEqual(["skills/list"]);
+		expect(await readFile(join(cacheDir, "acme-server", "acme", "SKILL.md"), "utf8")).toContain("name: acme");
+	});
+
+	it("syncs a single skill by URI via skills/get", async () => {
+		const entry = skillEntry("skill://acme/extra/SKILL.md", "extra", [{ uri: "skill://acme/extra/SKILL.md", text: "x" }]);
+		const client = fakeClient({ "skill://acme/extra/SKILL.md": "x" }, { entries: [entry] });
+		const results = await syncOneServer(client, "acme-server", cacheDir, "skill://acme/extra/SKILL.md");
+		expect(results[0].skills).toEqual(["extra"]);
+		expect(client.requests).toEqual(["skills/get"]);
+	});
+
+	it("skips servers that do not declare the skills extension", async () => {
+		const client = fakeClient({}, { skillsCapability: false });
+		const results = await syncOneServer(client, "plain-server", cacheDir, undefined);
+		expect(results).toHaveLength(1);
+		expect(results[0].skills).toEqual([]);
+		expect(results[0].skipped.join("\n")).toContain("does not declare");
+		expect(client.requests).toEqual([]);
 	});
 });
 
