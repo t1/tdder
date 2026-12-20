@@ -1,11 +1,15 @@
 ---
 name: tdd
 description: >
-  This skill should be used when the user asks to "add a feature using TDD", "fix a bug with TDD",
-  "do TDD", "red-green-refactor", "write a failing test first", "use test-driven development",
-  "start TDD", "test first approach", "TDD loop", "TDD cycle",
-  or mentions TDD workflow, baby steps, guessing game, or red-green-refactor cycles.
-  Not applicable for pure refactoring without new tests.
+  Load this skill whenever the task is to add a feature, fix a bug, or implement new
+  behavior in code — even if the user never mentions TDD — and follow its
+  red-green-refactor process. Also load when the user asks to "add a feature using TDD",
+  "fix a bug with TDD", "do TDD", "red-green-refactor", "write a failing test first",
+  "use test-driven development", "start TDD", "test first approach", "TDD loop", "TDD cycle".
+  Not applicable when the user only asks about TDD itself (e.g. "explain what TDD is",
+  "what does red-green-refactor mean"), for pure refactoring with no behavior change and
+  no new tests (e.g. "refactor this without changing behavior"), for architecture design,
+  PR review, or any task that involves no code changes.
 ---
 
 # Test-Driven Development (TDD)

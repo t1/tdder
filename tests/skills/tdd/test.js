@@ -17,15 +17,21 @@ await runTriggerTests({
     "test first approach",
     "TDD loop",
     "TDD cycle",
+    "add a new feature to the shopping cart",
+    "fix this bug in the parser",
+    "implement the login endpoint",
+    "change how discounts are calculated",
+    "write the code for the export button",
   ],
   shouldNotTrigger: [
     "calculate code mass",
-    "refactor code",
+    "refactor the code to remove duplication without changing behavior",
     "review a GitHub PR",
-    "write Java code",
     "design the architecture",
     "prove me wrong",
     "grill requirements with PO",
+    "explain what TDD is",
+    "what does red-green-refactor mean",
   ],
 });
 
