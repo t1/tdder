@@ -2,7 +2,8 @@
 
 Syncs skills served by MCP servers over the
 [MCP skills extension](https://modelcontextprotocol.io/extensions/skills/overview)
-(`io.modelcontextprotocol/skills`) into pi's skill cache, so they load as native pi skills.
+(`io.modelcontextprotocol/skills`) into a per-session tmp dir, so they load as native pi
+skills — automatically at startup, nothing persisted in the agent dir.
 
 Pi's built-in MCP client only speaks tools and resources, so it cannot call `skills/list` /
 `skills/get`. This extension therefore opens its **own** connections with
@@ -20,22 +21,28 @@ Pi's built-in MCP client only speaks tools and resources, so it cannot call `ski
    by URI via `skills/get`.
 3. **Verified materialization:** each manifest file is fetched with `resources/read` and
    its SHA-256 digest and byte size are checked before anything is written to
-   `~/.pi/agent/mcp-skills/<server>/<skill>/…` (the path encodes the server identity, as the
-   spec requires). The skill name is the final segment of the skill path and must equal
-   `frontmatter.name`. Skills with `"dynamic"` resources are skipped (no stable digests),
-   and the 512-file / 16 MiB per-skill limits are enforced.
-4. **Loading:** the cache directory is contributed as a skill path via `resources_discover`
-   and re-verified against the stored `manifest.json` digests on every startup (tampered
-   cache entries are removed). After `/reload`, synced skills behave like local skills:
-   routing descriptions in the system prompt and `/skill:<name>` commands.
+   `<os tmp>/pi-mcp-skills-XXXX/<server>/<skill>/…` (the path encodes the server identity,
+   as the spec requires). The skill name is the final segment of the skill path and must
+   equal `frontmatter.name`. Skills with `"dynamic"` resources are skipped (no stable
+   digests), and the 512-file / 16 MiB per-skill limits are enforced.
+4. **Loading:** at startup (`resources_discover` with reason `"startup"`) all
+   skills-capable servers are synced automatically into the session tmp dir, which is
+   then contributed as a skill path — so MCP skills are available directly at startup,
+   with routing descriptions in the system prompt and `/skill:<name>` commands. The tmp
+   dir is removed on `session_shutdown`. Since the cache is per-session and every file is
+   digest-verified before it is written, nothing is persisted and no re-verification of a
+   disk cache is needed.
 
 ## Usage
 
-Call the `mcp_skills_sync` tool — optionally with `server` to probe only one server, or
-`uri` (`skill://…/SKILL.md`) for a single skill — then run `/reload`.
+No action needed at startup — skills-capable servers are synced automatically. To refresh
+mid-session, call the `mcp_skills_sync` tool — optionally with `server` to probe only one
+server, or `uri` (`skill://…/SKILL.md`) for a single skill — then run `/reload`.
 
 Limitations: OAuth/provider-auth servers can't be synced over a direct connection (pi's own
-connection holds those tokens), and `!command` env/header values are not executed.
+connection holds those tokens), and `!command` env/header values are not executed. Auto-sync
+connects to every skills-capable server in parallel on each pi start (per-server connect
+timeouts apply), so startup latency is bounded by the slowest server, not the sum.
 
 ## Tests
 
@@ -43,5 +50,5 @@ connection holds those tokens), and `!command` env/header values are not execute
 npm --prefix extensions/mcp-skills test
 ```
 
-`skill-uri.ts`, `verify.ts`, and `sync.ts` are free of pi imports and unit-tested in
-`test/` with a fake MCP client (no pi runtime needed).
+`skill-uri.ts`, `verify.ts`, `sync.ts`, `sync-runner.ts`, and `session-cache.ts` are free of
+pi runtime imports and unit-tested in `test/` with a fake MCP client (no pi runtime needed).

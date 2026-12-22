@@ -11,7 +11,6 @@ import {
 	SKILLS_EXTENSION_ID,
 	syncOneServer,
 	syncSkillEntries,
-	verifyCachedSkills,
 	type SkillEntry,
 	type SkillsClient,
 } from "../sync.ts";
@@ -113,9 +112,6 @@ describe("syncSkillEntries", () => {
 		expect(result.errors).toEqual([]);
 		expect(await readFile(join(cacheDir, "billing-server", "refunds", "SKILL.md"), "utf8")).toContain("# Refunds");
 		expect(await readFile(join(cacheDir, "billing-server", "refunds", "examples", "email.md"), "utf8")).toBe("# Email template");
-		expect(JSON.parse(await readFile(join(cacheDir, "billing-server", "refunds", "manifest.json"), "utf8")).skill).toBe(
-			"skill://acme/billing/refunds/SKILL.md",
-		);
 	});
 
 	it("rejects a file whose digest does not match the manifest and drops the skill", async () => {
@@ -197,21 +193,5 @@ describe("syncOneServer", () => {
 		expect(results[0].skills).toEqual([]);
 		expect(results[0].skipped.join("\n")).toContain("does not declare");
 		expect(client.requests).toEqual([]);
-	});
-});
-
-describe("verifyCachedSkills", () => {
-	it("keeps verified skills and removes tampered ones", async () => {
-		const good = skillEntry("skill://good/SKILL.md", "good", [{ uri: "skill://good/SKILL.md", text: "good bytes" }]);
-		const bad = skillEntry("skill://bad/SKILL.md", "bad", [{ uri: "skill://bad/SKILL.md", text: "original" }]);
-		const files = { "skill://good/SKILL.md": "good bytes", "skill://bad/SKILL.md": "original" };
-		await syncSkillEntries(fakeClient(files), "s", cacheDir, [good, bad]);
-		// tamper with the cached bad skill after sync
-		await rm(join(cacheDir, "s", "bad", "SKILL.md"), { force: true });
-		const { writeFile } = await import("node:fs/promises");
-		await writeFile(join(cacheDir, "s", "bad", "SKILL.md"), "tampered");
-		const removed = await verifyCachedSkills(cacheDir);
-		expect(removed).toEqual(["s/bad"]);
-		expect(await readdir(join(cacheDir, "s"))).toEqual(["good"]);
 	});
 });
