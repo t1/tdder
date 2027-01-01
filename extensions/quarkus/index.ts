@@ -665,7 +665,11 @@ export default async function (pi: ExtensionAPI) {
   async function startClient(cwd: string, fresh = false): Promise<McpClient> {
     const jbang = jbangBin();
     if (!jbang) throw new JbangMissingError();
-    const args = fresh ? ["--fresh", JBANG_ALIAS] : [JBANG_ALIAS];
+    // --offline: resolve the alias from the local cache only — where the catalog
+    // host is blocked (e.g. sandboxes), a failed revalidation makes jbang exit
+    // before the MCP handshake. --fresh conflicts with offline mode, so it
+    // stays in the exclusive branch.
+    const args = fresh ? ["--fresh", JBANG_ALIAS] : ["--offline", JBANG_ALIAS];
     const c = new McpClient(
       jbang,
       args,
